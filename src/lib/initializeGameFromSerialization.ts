@@ -1,7 +1,6 @@
 import { GameState } from './gameTypes';
-import { deserializePuzzle } from './utils';
+import { deserializePuzzle } from './shareCode';
 import {
-  AllPossibleCards,
   calculatePuzzleComplexity,
   difficultyRanges,
   getDifficultyForScore
@@ -14,26 +13,18 @@ import {
  */
 export function initializeGameFromSerialization(serialization: string): GameState {
   // Deserialize the puzzle to get the solution and cards
-  const { solution, cards } = deserializePuzzle(serialization);
+  const { solution, cards, difficulty: storedDifficulty } = deserializePuzzle(serialization);
   
-  // Use the expert difficulty parameters as default
-  const params = difficultyRanges.expert;
+  // v1 codes don't store the difficulty: they keep the expert limits they always had
+  const params = difficultyRanges[storedDifficulty ?? 'expert'];
 
   const difficultyScore = calculatePuzzleComplexity(cards);
-  const difficulty = getDifficultyForScore(difficultyScore)
+  const difficulty = storedDifficulty ?? getDifficultyForScore(difficultyScore);
 
   // Create a new game state with the deserialized puzzle
   return {
     masterCombination: solution,
-    criteriaCards: cards.map(card => {
-      // Find the card in AllPossibleCards to get the full card data
-      const fullCard = AllPossibleCards.find((c) => c.id === card.id);
-      return {
-        ...fullCard,
-        successRule: card.successRule,
-        testResult: null
-      };
-    }),
+    criteriaCards: cards,
     currentRound: 1,
     testsThisRound: 0,
     maxRounds: params.maxRounds,

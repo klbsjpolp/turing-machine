@@ -1,4 +1,4 @@
-import {difficultyRanges, generateUniqueSolutionSet} from './criteriaLogic';
+import {generateUniqueSolutionSet, getDifficultyForScore} from './criteriaLogic';
 import {Difficulty} from "@/lib/gameTypes.ts";
 
 interface Distribution {
@@ -75,7 +75,7 @@ export async function testDifficultyDistribution(iterations: number) {
   console.log('Nombre d\'essais min : %d', minAttempts);
   console.log('Nombre d\'essais max : %d', maxAttempts);
   for (const difficulty of ['easy', 'medium', "hard", "expert"] as Difficulty[]) {
-    const count = Object.entries(distribution).reduce((acc, entry) => getScoreDifficulty(Number(entry[0])) === difficulty ? acc + Number(entry[1]) : acc, 0);
+    const count = Object.entries(distribution).reduce((acc, entry) => getDifficultyForScore(Number(entry[0])) === difficulty ? acc + Number(entry[1]) : acc, 0);
     console.log('Nombre de puzzle %s : %d (%d%%)', difficulty, count, Math.round(count / iterations * 100));
   }
   console.log('Distribution des scores : %o', Object.fromEntries(Object.entries(distribution).sort(([a], [b]) => Number(a) - Number(b)).map(([k, v]) => [formatScore(Number(k)), v + ' (' + Math.round(v / iterations * 100)+'%)'])));
@@ -84,15 +84,7 @@ export async function testDifficultyDistribution(iterations: number) {
 }
 
 function formatScore(score: number): string {
-  return Math.round(score * 100) / 100 + ' (' + getScoreDifficulty(score) + ')';
-}
-
-function getScoreDifficulty(score: number): Difficulty {
-  if (difficultyRanges.easy.min <= score && score < difficultyRanges.easy.max) return 'easy';
-  if (difficultyRanges.medium.min <= score && score < difficultyRanges.medium.max) return 'medium';
-  if (difficultyRanges.hard.min <= score && score < difficultyRanges.hard.max) return 'hard';
-  if (difficultyRanges.expert.min <= score && score <= difficultyRanges.expert.max) return 'expert';
-  throw new Error('Difficulty not found for score: ' + score);
+  return Math.round(score * 100) / 100 + ' (' + getDifficultyForScore(score) + ')';
 }
 
 // Wrapper pour compter les essais (nécessite modification de generatePuzzle)

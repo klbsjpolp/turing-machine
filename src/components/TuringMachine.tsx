@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { GameState, Digit, Color, Difficulty } from '@/lib/gameTypes';
+import { validateCriteria } from '@/lib/criteriaLogic';
 import { initializeGame, performTest, nextRound, submitSolution, abandonGame, checkSolution } from '@/lib/gameLogic';
 import { ColorPanel } from './ColorPanel';
 import { CriteriaCardComponent } from './CriteriaCard';
@@ -17,9 +18,27 @@ import { initializeGameFromSerialization } from '@/lib/initializeGameFromSeriali
 export const TuringMachine: React.FC = () => {
   const [gameState, setGameState] = useState<GameState | null>(null);
   const [analyzingCardId, setAnalyzingCardId] = useState<string | null>(null);
+  // True from the click on a card until its result is recorded
+  const [resultPending, setResultPending] = useState(false);
+  const resultPendingRef = useRef(false); // Same value, readable from delayed callbacks
+  const analysisTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [solutionMode, setSolutionMode] = useState(false);
   const [lightingEffect, setLightingEffect] = useState<LightingEffect>('default');
   const [newGameDialogOpen, setNewGameDialogOpen] = useState(true); // Open dialog by default
+
+  const updateResultPending = (pending: boolean) => {
+    resultPendingRef.current = pending;
+    setResultPending(pending);
+  };
+
+  const cancelAnalysis = () => {
+    analysisTimers.current.forEach(clearTimeout);
+    analysisTimers.current = [];
+    updateResultPending(false);
+    setAnalyzingCardId(null);
+  };
+
+  useEffect(() => () => analysisTimers.current.forEach(clearTimeout), []);
 
   const triggerLightingEffect = (effect: LightingEffect, duration: number | null = 1000) => {
     setLightingEffect(effect);
@@ -29,18 +48,19 @@ export const TuringMachine: React.FC = () => {
   };
 
   const handleDigitSelect = (color: Color, digit: Digit) => {
-    // Don't allow changing the combination if it's locked or if gameState is null
-    if (!gameState || gameState.combinationLocked) {
+    // ColorPanel calls this after its own animation, so check the current state
+    // rather than the one captured when the digit was clicked.
+    if (resultPendingRef.current) {
       return;
     }
 
-    setGameState(prev => ({
+    setGameState(prev => !prev || prev.combinationLocked ? prev : {
       ...prev,
       currentTest: {
         ...prev.currentTest,
         [color]: digit
       }
-    }));
+    });
   };
 
   const handleCardAnalyze = (cardId: string) => {
@@ -48,18 +68,20 @@ export const TuringMachine: React.FC = () => {
       return;
     }
 
+    const card = gameState.criteriaCards.find((c) => c.id === cardId);
+    if (!card) return;
+
+    const combination = gameState.currentTest;
     setAnalyzingCardId(cardId);
+    updateResultPending(true);
     console.log(`🔧 PUNCH! Inserting card ${cardId} for analysis...`);
 
-    setTimeout(() => {
-      const newGameState = performTest(gameState, {
-        combination: gameState.currentTest,
-        cardId: cardId,
-      });
-      setGameState(newGameState);
+    const resultTimer = setTimeout(() => {
+      // Apply the test to the latest state so nothing done meanwhile is lost
+      setGameState(prev => prev && performTest(prev, { combination, cardId }));
+      updateResultPending(false);
 
-      const card = newGameState.criteriaCards.find((c) => c.id === cardId);
-      if (card?.testResult === 'success') {
+      if (validateCriteria(combination, card)) {
         console.log('✅ DING! Analysis successful!');
         triggerLightingEffect('success');
       } else {
@@ -67,13 +89,14 @@ export const TuringMachine: React.FC = () => {
         triggerLightingEffect('failure');
       }
     }, 1000); // Corresponds to half animation duration
-    setTimeout(() => {
+    const animationTimer = setTimeout(() => {
       setAnalyzingCardId(null);
     }, 2000); // Corresponds to animation duration
+    analysisTimers.current = [resultTimer, animationTimer];
   };
 
   const handleNextRound = () => {
-    if (!gameState) return;
+    if (!gameState || resultPending) return;
 
     console.log('🔄 CLICK! Round completed...');
     setGameState(nextRound(gameState));
@@ -81,7 +104,7 @@ export const TuringMachine: React.FC = () => {
   };
 
   const handleSubmitSolution = () => {
-    if (!gameState) return;
+    if (!gameState || resultPending) return;
 
     console.log(' WHOOSH! Solution submitted...');
 
@@ -109,7 +132,7 @@ export const TuringMachine: React.FC = () => {
       setGameState(initializeGame(difficulty));
     }
 
-    setAnalyzingCardId(null);
+    cancelAnalysis();
     setSolutionMode(false);
     setLightingEffect('default');
     setNewGameDialogOpen(false);
@@ -118,6 +141,7 @@ export const TuringMachine: React.FC = () => {
   const handleAbandon = () => {
     console.log(' EMERGENCY STOP! Revealing solution...');
     if (gameState) {
+      cancelAnalysis();
       setGameState(abandonGame(gameState));
       setLightingEffect('abandoned');
     }
@@ -150,7 +174,7 @@ export const TuringMachine: React.FC = () => {
     }
   }, [gameState?.gameStatus]);
 
-  const canNextRound = gameState?.testsThisRound > 0 && gameState?.gameStatus === 'playing';
+  const canNextRound = !resultPending && gameState?.testsThisRound > 0 && gameState?.gameStatus === 'playing';
 
   return (
     <div className="min-h-screen bg-linear-to-b from-steampunk-coal to-steampunk-dark-bronze relative overflow-hidden">
@@ -211,7 +235,7 @@ export const TuringMachine: React.FC = () => {
                       color="saphir"
                       selectedDigit={gameState.currentTest.saphir}
                       onDigitSelect={handleDigitSelect}
-                      disabled={gameState.combinationLocked}
+                      disabled={gameState.combinationLocked || resultPending}
                       impossibleNumbers={gameState.impossibleNumbers.saphir}
                       onToggleImpossible={handleToggleImpossible}
                     />
@@ -219,7 +243,7 @@ export const TuringMachine: React.FC = () => {
                       color="topaze"
                       selectedDigit={gameState.currentTest.topaze}
                       onDigitSelect={handleDigitSelect}
-                      disabled={gameState.combinationLocked}
+                      disabled={gameState.combinationLocked || resultPending}
                       impossibleNumbers={gameState.impossibleNumbers.topaze}
                       onToggleImpossible={handleToggleImpossible}
                     />
@@ -227,7 +251,7 @@ export const TuringMachine: React.FC = () => {
                       color="amethyst"
                       selectedDigit={gameState.currentTest.amethyst}
                       onDigitSelect={handleDigitSelect}
-                      disabled={gameState.combinationLocked}
+                      disabled={gameState.combinationLocked || resultPending}
                       impossibleNumbers={gameState.impossibleNumbers.amethyst}
                       onToggleImpossible={handleToggleImpossible}
                     />
@@ -245,6 +269,7 @@ export const TuringMachine: React.FC = () => {
 
                     <Button
                       onClick={() => setSolutionMode(true)}
+                      disabled={resultPending}
                       className="ink-button"
                     >
                       Proposer la solution
