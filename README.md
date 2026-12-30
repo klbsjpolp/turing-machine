@@ -1,27 +1,31 @@
 # Turing Machine — Version Numérique Steampunk
 
-## Installation et utilisation avec Yarn
+## Installation et utilisation
 
-Ce projet utilise Yarn comme gestionnaire de paquets. Voici les commandes principales :
+Ce projet utilise pnpm comme gestionnaire de paquets. Voici les commandes principales :
 
 ```bash
 # Installation des dépendances
-yarn install
+pnpm install
 
 # Lancement du serveur de développement
-yarn dev
+pnpm dev
 
-# Construction du projet
-yarn build
+# Vérification des types et du style
+pnpm typecheck
+pnpm lint
 
 # Lancement des tests
-yarn test
+pnpm test
+
+# Construction du projet
+pnpm build
 ```
 
-Assurez-vous d'avoir Yarn installé sur votre système. Si ce n'est pas le cas, vous pouvez l'installer via :
+La version de pnpm est fixée dans `package.json`. Si pnpm n'est pas installé, vous pouvez l'activer avec Corepack :
 
 ```bash
-npm install -g yarn
+corepack enable
 ```
 
 ## Concept et Objectif
@@ -31,10 +35,18 @@ Ce projet implémente une version solo numérique du jeu de déduction « Turing
 ## Mécaniques de Jeu
 
 - **Combinaison Maîtresse** : Code secret à 3 chiffres (1-5), chacun lié à une couleur (Saphir/Bleu, Topaze/Jaune, Améthyste/Violet).
-- **Cartes Critères (Vérificateurs)** : 5 par partie, choisies parmi un large éventail. Chaque carte propose une opposition logique (ex: Pair/Impair). Le joueur voit les deux règles mais ignore laquelle donne le succès (✓).
+- **Cartes Critères (Vérificateurs)** : 4 à 8 par partie selon la difficulté, choisies parmi un large éventail. Chaque carte propose une opposition logique (ex: Pair/Impair). Le joueur voit les deux règles mais ignore laquelle donne le succès (✓).
 - **Assignation secrète** : Pour chaque carte, la condition de succès (✓) est choisie aléatoirement et cachée.
-- **Déroulement** : 7 manches maximum. À chaque manche, le joueur peut mener **jusqu'à 3 analyses** (il n'est pas obligé de toutes les utiliser). Après chaque test, la machine affiche ✓ ou ✗ et consigne le résultat.
-- **Objectif** : Déduire la combinaison ET la règle de succès de chaque carte avant la fin de la 7e manche.
+- **Déroulement** : 6 ou 7 manches maximum. À chaque manche, le joueur peut mener **2 à 4 analyses** selon la difficulté (il n'est pas obligé de toutes les utiliser). Après chaque test, la machine affiche ✓ ou ✗ et consigne le résultat.
+- **Objectif** : Déduire la combinaison ET la règle de succès de chaque carte avant la fin de la dernière manche.
+- **Partage** : Chaque partie affiche un code qui recrée le même casse-tête (voir [SERIALIZATION.md](SERIALIZATION.md)).
+
+| Difficulté | Cartes | Analyses par manche | Manches |
+|---|---|---|---|
+| Facile | 4-5 | 4 | 6 |
+| Moyen | 5-6 | 3 | 7 |
+| Difficile | 6-7 | 2 | 7 |
+| Expert | 7-8 | 2 | 6 |
 
 ### Liste des Cartes Critères (plus de 60 vérificateurs)
 
@@ -99,7 +111,7 @@ Pour garantir une grande rejouabilité, la machine sélectionne ses critères pa
 
 ## Logique de Validation
 
-- Le système génère la combinaison, choisit 5 cartes, assigne ✓ à une règle par carte, et vérifie l’unicité de la solution.
+- Le système génère la combinaison, choisit les cartes, assigne ✓ à une règle par carte, et vérifie l’unicité de la solution.
 - **Gestion des égalités** : Pour les comparaisons (ex: `Saphir > Topaze`), la condition opposée (`Saphir ≤ Topaze`) inclut le cas d'égalité. Les règles sont conçues pour être mutuellement exclusives.
 - Lors d’un test, la machine compare le schéma proposé à la règle secrète de la carte testée et retourne ✓ ou ✗.
 
@@ -130,5 +142,5 @@ L'interface est éclairée par des sources de lumière virtuelles qui créent de
 
 ## Succès et Fin de Partie
 - **Victoire** : Le joueur trouve la combinaison.
-- **Surcharge** : Échec après 7 manches.
+- **Surcharge** : Échec après la dernière manche.
 - **Abandon** : L'arrêt d'urgence met fin à la partie et révèle la Combinaison Maîtresse ainsi que les règles secrètes (✓) de chaque carte.

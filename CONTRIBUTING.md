@@ -3,7 +3,7 @@
 ## Prérequis
 
 - Node.js (version >=18)
-- Yarn (version >=4.0.0)
+- pnpm (version fixée dans `package.json`)
 
 ## Installation
 
@@ -15,48 +15,49 @@
 
 2. Installez les dépendances :
    ```bash
-   yarn install
+   pnpm install
    ```
 
 ## Workflow de développement
 
 1. Lancez le serveur de développement :
    ```bash
-   yarn dev
+   pnpm dev
    ```
 
 2. Lancez les tests :
    ```bash
-   yarn test
+   pnpm test
    ```
 
-3. Vérifiez le linting :
+3. Vérifiez le linting et les types :
    ```bash
-   yarn lint
+   pnpm lint
+   pnpm typecheck
    ```
 
 ## Ajouter des dépendances
 
 - Pour ajouter une dépendance de production :
   ```bash
-  yarn add [package-name]
+  pnpm add [package-name]
   ```
 
 - Pour ajouter une dépendance de développement :
   ```bash
-  yarn add -D [package-name]
+  pnpm add -D [package-name]
   ```
 
 ## Mise à jour des dépendances
 
 ```bash
-yarn upgrade-interactive
+pnpm update --interactive
 ```
 
 ## Construire pour la production
 
 ```bash
-yarn build
+pnpm build
 ```
 
 ## Convention de branches et commits
