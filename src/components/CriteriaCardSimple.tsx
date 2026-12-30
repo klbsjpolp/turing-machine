@@ -13,7 +13,7 @@ export const CriteriaCardSimpleComponent: React.FC<CriteriaCardSimpleComponentPr
   return (
     <div className='punch-card'>
       <div className="punch-card-header">
-        <h3 className="font-bold truncate">
+        <h3 className="font-bold">
           {formatRuleWithColors(card.name)}
         </h3>
         <div className="punch-card-result">

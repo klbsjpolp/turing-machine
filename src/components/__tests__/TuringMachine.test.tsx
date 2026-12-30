@@ -118,7 +118,7 @@ describe('TuringMachine card analysis', () => {
   });
 
   it('crosses out a rule without starting an analysis', () => {
-    const letter = cards()[0].querySelector('.punch-rule-letter')!;
+    const letter = cards()[0].querySelector('.punch-rule-toggle')!;
 
     click(letter);
     expect(letter.getAttribute('aria-pressed')).toBe('true');
@@ -126,17 +126,38 @@ describe('TuringMachine card analysis', () => {
 
     click(letter);
     expect(letter.getAttribute('aria-pressed')).toBe('false');
+
+    click(cards()[0].querySelector('.punch-card-body')!);
+    expect(cards()[0].classList.contains('analyzing')).toBe(false);
   });
 
-  it('lets another combination be proposed in a round that already has an analysis', () => {
+  it('submits the digits just tapped, even after an analysis in the same round', () => {
+    // Solution 5-1-4
+    click(button("Arrêt d'urgence"));
+    click(button('Nouveau casse-tête'));
+    const input = document.querySelector('input')!;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'm9W9Ho_n_6TCSg');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    click(button('Commencer'));
     click(cards()[0]);
     advance(2000);
-    click(button('Proposer la solution'));
-    const dialog = button('Valider').closest('.paper-panel')!;
-    const proposedDigit = (n: number) => dialog.querySelectorAll('.digit-selector')[n - 1];
 
-    click(proposedDigit(5));
-    advance(300);
-    expect(proposedDigit(5).classList.contains('selected')).toBe(true);
+    click(button('Proposer la solution'));
+    const digits = button('Valider').closest('.paper-panel')!.querySelectorAll('.digit-selector');
+    click(digits[4]); // Saphir 5
+    click(digits[13]); // Améthyste 4
+    click(button('Valider')); // Before the digit animation ends
+
+    expect(container.textContent).toContain('VICTOIRE');
+  });
+
+  it('keeps a difficulty selected when it is tapped again', () => {
+    click(button("Arrêt d'urgence"));
+    click(button('Nouveau casse-tête'));
+    click(button('Expert'));
+    click(button('Commencer'));
+    expect(cards().length).toBeGreaterThan(0);
   });
 });

@@ -200,7 +200,7 @@ const MultiRuleDefinitions: readonly CardDefinition[] = Object.freeze((() => {
     countRules(['Aucun chiffre PAIR', 'Un seul chiffre PAIR', 'Deux chiffres PAIRS', 'Trois chiffres PAIRS'], v => v.pairCount));
   [1, 3, 4].forEach(n => {
     add(`M_count_${n}`, `Nombre de ${n}`, 'M_count_digit',
-      countRules([`Aucun ${n}`, `Un seul ${n}`, `Deux ${n}`], v => v.values.filter(value => value === n).length));
+      countRules([`Aucun ${n}`, `Un seul ${n}`, `Exactement deux ${n}`], v => v.values.filter(value => value === n).length));
   });
   add('M_repeats', 'Répétitions', 'M_repeats', [
     { text: 'Trois chiffres identiques', matches: v => v.uniqueCount === 1 },

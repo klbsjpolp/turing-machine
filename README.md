@@ -30,7 +30,7 @@ corepack enable
 
 ## Concept et Objectif
 
-Ce projet implémente une version solo numérique du jeu de déduction « Turing Machine » dans un univers steampunk avancé. Le joueur, Maître-Machiniste, doit découvrir une combinaison secrète à 3 chiffres (1-5, associée à Saphir/Bleu, Topaze/Jaune, Améthyste/Violet) en interrogeant une machine via des schémas de test et des cartes critères à double règle logique.
+Ce projet implémente une version solo numérique du jeu de déduction « Turing Machine » dans un univers steampunk avancé. Le joueur, Maître-Machiniste, doit découvrir une combinaison secrète à 3 chiffres (1-5, associée à Saphir/Bleu, Topaze/Jaune, Améthyste/Violet) en interrogeant une machine via des schémas de test et des cartes critères dont la bonne règle est cachée.
 
 ## Mécaniques de Jeu
 
@@ -38,7 +38,7 @@ Ce projet implémente une version solo numérique du jeu de déduction « Turing
 - **Cartes Critères (Vérificateurs)** : 4 à 6 par partie selon la difficulté. Chaque carte affiche de 2 à 6 règles, mais une seule est la bonne et le joueur ignore laquelle.
 - **Assignation secrète** : Pour chaque carte, la bonne règle est choisie au hasard parmi celles que respecte la combinaison maîtresse.
 - **Déroulement** : À chaque manche, le joueur choisit une combinaison et la soumet à une ou plusieurs cartes. La machine affiche ✓ si la combinaison respecte la bonne règle de la carte, sinon ✗, et consigne le résultat.
-- **Notes** : Un clic sur la lettre d'une règle l'écarte (ou la rétablit).
+- **Notes** : Un clic sur une règle l'écarte (ou la rétablit). L'analyse se lance depuis le titre ou le bas de la carte.
 - **Proposition** : Le joueur peut proposer n'importe quelle combinaison à tout moment, même après une analyse. Une erreur coûte la manche.
 - **Objectif** : Déduire la combinaison avant la fin de la dernière manche.
 - **Partage** : Chaque partie affiche un code qui recrée le même casse-tête (voir [SERIALIZATION.md](SERIALIZATION.md)).
@@ -50,7 +50,7 @@ Ce projet implémente une version solo numérique du jeu de déduction « Turing
 | Difficile | 0-1 | 4-5 | 3 | 5 | 5-6 |
 | Expert | 0 | 5-6 | 3 | 5 | 7-8 |
 
-\* Pour un joueur logique qui ne devine jamais. Le générateur mesure ce nombre et rejette les casse-têtes hors de la plage (voir [l'ADR-002](docs/adr/0002-multi-rule-cards-and-measured-difficulty.md)).
+\* Pour un joueur simulé qui ne devine jamais et qui sait que les bonnes règles ne laissent qu'une combinaison possible. Un joueur qui propose au hasard entre deux manches peut finir plus tôt. Le générateur mesure ce nombre et rejette les casse-têtes hors de la plage (voir [l'ADR-002](docs/adr/0002-multi-rule-cards-and-measured-difficulty.md)).
 
 ### Liste des Cartes Critères (plus de 110 vérificateurs)
 
@@ -101,7 +101,7 @@ Pour garantir une grande rejouabilité, la machine sélectionne ses critères pa
 - (`Topaze` > 3) OU (`Améthyste` > 3) / les deux ≤ 3
 - (`Saphir` > 3) OU (`Améthyste` > 3) / les deux ≤ 3
 - Le chiffre du milieu (ni min, ni max) est PAIR / IMPAIR ou pas de milieu
-- Début (Saphir) ET fin (Améthyste) sont PAIRS / au moins un ne l'est pas
+- Minimum ET maximum sont PAIRS / au moins un ne l'est pas
 - Saphir + Topaze > Améthyste / ≤ Améthyste
 - Topaze + Améthyste > Saphir / ≤ Saphir
 - Saphir + Améthyste > Topaze / ≤ Topaze
@@ -121,7 +121,7 @@ Avec ces cartes, une seule analyse suffit rarement à identifier la bonne règle
 - `[Couleur1]` <, = ou > `[Couleur2]` (3 cartes)
 - Somme <, = ou > 8 ; <, = ou > 10 (2 cartes)
 - Nombre de chiffres pairs : 0, 1, 2 ou 3
-- Nombre de 1, de 3 ou de 4 : 0, 1 ou 2 (3 cartes)
+- Nombre de 1, de 3 ou de 4 : 0, 1 ou exactement 2 (3 cartes)
 - Répétitions : triple, double ou aucune
 - Ordre : croissant, décroissant ou aucun des deux
 - Quelle couleur est la plus petite, la plus grande, ou l'un des deux extrêmes (3 cartes)

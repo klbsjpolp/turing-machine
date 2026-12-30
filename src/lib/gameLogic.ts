@@ -41,7 +41,7 @@ export function performTest(gameState: GameState, testSchema: TestSchema): GameS
   }
 
   const card = gameState.criteriaCards.find(c => c.id === testSchema.cardId);
-  if (!card) {
+  if (!card || card.testResult !== null) { // Already analyzed this round
     return gameState;
   }
 

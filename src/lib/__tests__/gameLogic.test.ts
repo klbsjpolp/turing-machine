@@ -78,8 +78,7 @@ describe('gameLogic', () => {
       expect(newGame.difficulty).toBe(difficulty);
       expect(newGame.maxRounds).toBe(difficultyRanges[difficulty].maxRounds);
       expect(newGame.maxTestsPerRound).toBe(difficultyRanges[difficulty].maxTestsPerRound);
-      expect(newGame.criteriaCards.length).toBeGreaterThanOrEqual(4);
-      expect(newGame.criteriaCards.length).toBeLessThanOrEqual(8);
+      expect(difficultyRanges[difficulty].cardMixes.map(mix => mix.twoRule + mix.multiRule)).toContain(newGame.criteriaCards.length);
       expect(newGame.difficultyScore).toBeDefined();
       expect(typeof newGame.difficultyScore).toBe('number');
       expect(newGame.difficultyScore).toBeGreaterThanOrEqual(0);
@@ -93,8 +92,7 @@ describe('gameLogic', () => {
       expect(newGame.difficulty).toBe(difficulty);
       expect(newGame.maxRounds).toBe(difficultyRanges[difficulty].maxRounds);
       expect(newGame.maxTestsPerRound).toBe(difficultyRanges[difficulty].maxTestsPerRound);
-      expect(newGame.criteriaCards.length).toBeGreaterThanOrEqual(4);
-      expect(newGame.criteriaCards.length).toBeLessThanOrEqual(8);
+      expect(difficultyRanges[difficulty].cardMixes.map(mix => mix.twoRule + mix.multiRule)).toContain(newGame.criteriaCards.length);
       expect(newGame.difficultyScore).toBeDefined();
       expect(typeof newGame.difficultyScore).toBe('number');
       expect(newGame.difficultyScore).toBeGreaterThanOrEqual(0);
@@ -108,8 +106,7 @@ describe('gameLogic', () => {
       expect(newGame.difficulty).toBe(difficulty);
       expect(newGame.maxRounds).toBe(difficultyRanges[difficulty].maxRounds);
       expect(newGame.maxTestsPerRound).toBe(difficultyRanges[difficulty].maxTestsPerRound);
-      expect(newGame.criteriaCards.length).toBeGreaterThanOrEqual(4);
-      expect(newGame.criteriaCards.length).toBeLessThanOrEqual(8);
+      expect(difficultyRanges[difficulty].cardMixes.map(mix => mix.twoRule + mix.multiRule)).toContain(newGame.criteriaCards.length);
       expect(newGame.difficultyScore).toBeDefined();
       expect(typeof newGame.difficultyScore).toBe('number');
       expect(newGame.difficultyScore).toBeGreaterThanOrEqual(0);
@@ -123,8 +120,7 @@ describe('gameLogic', () => {
       expect(newGame.difficulty).toBe(difficulty);
       expect(newGame.maxRounds).toBe(difficultyRanges[difficulty].maxRounds);
       expect(newGame.maxTestsPerRound).toBe(difficultyRanges[difficulty].maxTestsPerRound);
-      expect(newGame.criteriaCards.length).toBeGreaterThanOrEqual(4);
-      expect(newGame.criteriaCards.length).toBeLessThanOrEqual(8);
+      expect(difficultyRanges[difficulty].cardMixes.map(mix => mix.twoRule + mix.multiRule)).toContain(newGame.criteriaCards.length);
       expect(newGame.difficultyScore).toBeDefined();
       expect(typeof newGame.difficultyScore).toBe('number');
       expect(newGame.difficultyScore).toBeGreaterThanOrEqual(0);
@@ -199,6 +195,14 @@ describe('gameLogic', () => {
       const result = performTest(gameState, testSchema);
 
       expect(result).toEqual(gameState);
+    });
+
+    it('should not spend a test on a card already analyzed this round', () => {
+      const testSchema: TestSchema = { combination: { saphir: 2, topaze: 1, amethyst: 3 }, cardId: 'A_parity_saphir' };
+      const once = performTest(gameState, testSchema);
+
+      expect(performTest(once, testSchema)).toBe(once);
+      expect(performTest(nextRound(once), testSchema).testsThisRound).toBe(1);
     });
 
     it('should not perform test if card does not exist', () => {

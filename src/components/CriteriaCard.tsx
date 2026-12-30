@@ -42,7 +42,7 @@ export const CriteriaCardComponent: React.FC<CriteriaCardComponentProps> = ({
           className={`punch-card ${isAnalyzing ? 'analyzing' : ''} ${used ? 'used' : ''}`}
         >
           <div className="punch-card-header">
-            <h3 className="font-bold truncate">
+            <h3 className="font-bold">
               {formatRuleWithColors(card.name)}
             </h3>
             <div className="punch-card-result">

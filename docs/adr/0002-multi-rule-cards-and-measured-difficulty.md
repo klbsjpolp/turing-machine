@@ -53,6 +53,7 @@ Generating an expert puzzle takes about 20 ms. Run `src/lib/testDifficultyDistri
 ## Consequences
 
 - **Harder ceiling:** 125 combinations hold about 7 bits and an analysis gives at most 1, so levels much beyond expert would need more digits or colors.
-- **Limitation:** the reference player is greedy, not optimal. A lucky or stronger player can finish sooner.
+- **Limitation:** the reference player is greedy, not optimal. Puzzles are also selected because this one player did badly on them, so a lucky or stronger player can finish sooner.
+- **Guessing:** the measure ignores guesses. A wrong proposal costs only the current round, so one is nearly free once the round's analyses are used. In a simulation of 600 expert puzzles (3 analyses per round), guessing at the end of each round lowered the average from 7.2 to 5.6 analyses.
 - **Notes:** players can cross out rules, because more rules are hard to track from memory.
 - **Card numbers:** 113 of 128 are used.

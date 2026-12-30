@@ -78,7 +78,7 @@ export const TuringMachine: React.FC = () => {
     }
 
     const card = gameState.criteriaCards.find((c) => c.id === cardId);
-    if (!card) return;
+    if (!card || card.testResult !== null) return; // The same test would give the same result
 
     const combination = gameState.currentTest;
     setAnalyzingCardId(cardId);
@@ -300,8 +300,9 @@ export const TuringMachine: React.FC = () => {
                   Cartes Critères
                 </div>
                 <p className="text-sm opacity-75 mb-4">
-                  Une seule règle par carte est la bonne. ✓ indique que la combinaison la respecte.
-                  Cliquez sur une lettre pour écarter une règle.
+                  Une seule règle par carte est la bonne, et les bonnes règles réunies ne laissent
+                  qu'une combinaison possible. Touchez le titre d'une carte pour l'analyser : ✓ indique
+                  que la combinaison respecte la bonne règle. Touchez une règle pour l'écarter.
                 </p>
                 <div className="space-y-4">
                   {gameState.criteriaCards.map((card) => (
@@ -414,7 +415,7 @@ export const TuringMachine: React.FC = () => {
           {/* Solution Mode Modal */}
           {proposedSolution && (
             <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
-              <div className="paper-panel max-w-md mx-4">
+              <div className="paper-panel max-w-md mx-4 max-h-dvh overflow-y-auto">
                 <h2 className="paper-panel-title">
                   Proposer la combinaison
                 </h2>
@@ -424,16 +425,19 @@ export const TuringMachine: React.FC = () => {
                     color="saphir"
                     selectedDigit={proposedSolution.saphir}
                     onDigitSelect={handleProposedDigit}
+                    immediate
                   />
                   <ColorPanel
                     color="topaze"
                     selectedDigit={proposedSolution.topaze}
                     onDigitSelect={handleProposedDigit}
+                    immediate
                   />
                   <ColorPanel
                     color="amethyst"
                     selectedDigit={proposedSolution.amethyst}
                     onDigitSelect={handleProposedDigit}
+                    immediate
                   />
                 </div>
 
