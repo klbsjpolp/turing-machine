@@ -1,10 +1,12 @@
 # ADR-001: Versioned share codes that include difficulty
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-12-30
 **Deciders:** Repo owner
 
 ## Context
+
+_This section describes the app before v2._
 
 A share code should recreate the same game for another player. Today it holds the solution, card positions and success rules, but not the difficulty or a format version. As a result:
 
@@ -21,7 +23,7 @@ Add a v2 format with a version marker, difficulty, permanent card numbers and a 
 
 The first 3 bits currently store the card count and only use values 0–4. Value 7 can therefore mark v2 without clashing with any code the app has generated.
 
-Proposed v2 layout:
+v2 layout:
 
 | Field | Bits |
 |---|---|
@@ -60,7 +62,7 @@ An 8-card expert puzzle takes 11 bytes, or 15 Base64 characters.
 
 ## Action items
 
-1. [ ] Give each card a permanent number matching its current position, with a test that locks the mapping.
-2. [ ] Add v2 encoding and decoding, and validate digits, length, duplicate cards and the single solution.
-3. [ ] Use the stored difficulty in `initializeGameFromSerialization`.
-4. [ ] Turn the documentation examples into real assertions and update `SERIALIZATION.md`.
+1. [x] Give each card a permanent number matching its current position, with a test that locks the mapping.
+2. [x] Add v2 encoding and decoding, and validate digits, length, duplicate cards and the single solution.
+3. [x] Use the stored difficulty in `initializeGameFromSerialization`.
+4. [x] Turn the documentation examples into real assertions and update `SERIALIZATION.md`.

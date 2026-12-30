@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Difficulty } from '@/lib/gameTypes';
-import { deserializePuzzle } from '@/lib/utils';
+import { deserializePuzzle } from '@/lib/shareCode';
 import {ToggleGroup, ToggleGroupItem} from "@/components/ui/toggle-group.tsx";
 
 interface NewGameDialogProps {

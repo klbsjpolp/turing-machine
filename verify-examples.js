@@ -1,4 +1,4 @@
-import { serializePuzzle } from './src/lib/utils.js';
+import { serializePuzzle } from './src/lib/shareCode.js';
 
 // Example 1: Puzzle simple
 const example1Solution = { saphir: 2, topaze: 4, amethyst: 1 };
@@ -20,5 +20,5 @@ const example2Cards = [
   { id: 'D_at_least_one_1', successRule: 'A' }
 ];
 
-console.log('Example 1 serialized:', serializePuzzle(example1Solution, example1Cards));
-console.log('Example 2 serialized:', serializePuzzle(example2Solution, example2Cards));
+console.log('Example 1 serialized:', serializePuzzle(example1Solution, example1Cards, 'easy'));
+console.log('Example 2 serialized:', serializePuzzle(example2Solution, example2Cards, 'expert'));

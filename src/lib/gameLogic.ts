@@ -1,6 +1,6 @@
 import { GameState, Combination, TestSchema, TestResult, Difficulty } from './gameTypes';
 import {difficultyRanges, generatePuzzleWithDifficulty, validateCriteria} from './criteriaLogic';
-import { serializePuzzle } from './utils';
+import { serializePuzzle } from './shareCode';
 
 export function initializeGame(difficulty: Difficulty): GameState {
   const { cards, solution, difficultyScore } = generatePuzzleWithDifficulty(difficulty);
@@ -25,7 +25,7 @@ export function initializeGame(difficulty: Difficulty): GameState {
       topaze: new Set(),
       amethyst: new Set()
     },
-    serialization: serializePuzzle(solution, cards)
+    serialization: serializePuzzle(solution, cards, difficulty)
   };
 }
 
