@@ -5,8 +5,10 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 on:
-  # Runs on pushes targeting the default branch
-  push:
+  # Runs once CI is done on the default branch
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
     branches: ["main"]
 
   # Allows you to run this workflow manually from the Actions tab
@@ -27,17 +29,24 @@ concurrency:
 jobs:
   # Build job
   build:
+    # The event check keeps out pull requests from a fork's own "main" branch
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          # The commit that CI checked, which may no longer be the latest one
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: pnpm/action-setup@v4
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 24
           cache: 'pnpm'
       - name: Setup Pages
         uses: actions/configure-pages@v5

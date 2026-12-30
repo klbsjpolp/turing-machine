@@ -1,0 +1,29 @@
+version: 2
+updates:
+  - package-ecosystem: 'npm'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+    cooldown:
+      default-days: 3
+    ignore:
+      # typescript-eslint does not support TypeScript 7 yet
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
+    groups:
+      react:
+        patterns: ['react', 'react-dom', '@types/react', '@types/react-dom']
+      build:
+        patterns: ['vite', '@vitejs/*', 'vite-plugin-*', 'vitest', 'workbox-*', 'tailwindcss', '@tailwindcss/*']
+      eslint:
+        patterns: ['eslint', '@eslint/*', 'eslint-plugin-*', 'typescript-eslint', 'globals']
+      minor-and-patch:
+        update-types: ['minor', 'patch']
+
+  - package-ecosystem: 'github-actions'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+    groups:
+      actions:
+        patterns: ['*']
