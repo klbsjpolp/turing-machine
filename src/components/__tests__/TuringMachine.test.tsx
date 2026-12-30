@@ -168,7 +168,10 @@ describe('TuringMachine card analysis', () => {
     click(button("Arrêt d'urgence"));
     click(button('Nouveau casse-tête'));
     click(button('Expert'));
+    expect(button('Expert').dataset.state).toBe('on');
+
     click(button('Commencer'));
-    expect(cards().length).toBeGreaterThan(0);
+    // The abandoned game also shows cards, so look for a button that only an active game has
+    expect(button("Arrêt d'urgence")).toBeTruthy();
   });
 });
