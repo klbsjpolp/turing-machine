@@ -1,37 +1,14 @@
 import React from 'react';
+import { colorConfig } from './gameTypes';
 
-const getColorClass = (color: string) => {
-  switch(color) {
-    case 'saphir':
-      return 'text-steampunk-saphir';
-    case 'topaze':
-      return 'text-steampunk-topaze';
-    case 'amethyste':
-      return 'text-steampunk-amethyst';
-    default:
-      return '';
-  }
-};
+const colors = Object.values(colorConfig);
+const colorNames = new RegExp(`(${colors.map(color => color.name).join('|')})`, 'g');
 
-export const formatRuleWithColors = (rule: string): React.ReactNode[] => {
-  // Return empty array for empty or undefined rules
-  if (!rule) return [];
-  
-  // Split the rule into parts, keeping the delimiters
-  const parts = rule.split(/(Saphir|Topaze|Améthyste)/g);
-  
-  return parts
-    .filter(part => part !== '') // Remove empty strings
-    .map((part, index) => {
-      switch(part) {
-        case 'Saphir':
-          return <span key={index} className={getColorClass("saphir")}>{part}</span>;
-        case 'Topaze':
-          return <span key={index} className={getColorClass("topaze")}>{part}</span>;
-        case 'Améthyste':
-          return <span key={index} className={getColorClass("amethyste")}>{part}</span>;
-        default:
-          return <React.Fragment key={index}>{part}</React.Fragment>;
-      }
-    });
-};
+/** Shows the color names of a rule in their color, each with its symbol. */
+export const formatRuleWithColors = (rule: string): React.ReactNode[] =>
+  rule.split(colorNames).filter(part => part !== '').map((part, index) => {
+    const color = colors.find(({ name }) => name === part);
+    return color
+      ? <span key={index} className={`${color.textClass} color-name`} data-symbol={color.symbol}>{part}</span>
+      : <React.Fragment key={index}>{part}</React.Fragment>;
+  });

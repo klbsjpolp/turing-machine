@@ -1,10 +1,19 @@
 export type Color = 'saphir' | 'topaze' | 'amethyst';
+export const Colors: readonly Color[] = ['saphir', 'topaze', 'amethyst'];
 export type Digit = 1 | 2 | 3 | 4 | 5;
+export const Digits: readonly Digit[] = [1, 2, 3, 4, 5];
 export type TestResult = 'success' | 'failure' | null;
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'expert';
 
 export const RuleLetters = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
 export type RuleLetter = typeof RuleLetters[number];
+
+/** Each color also has a symbol, for players who cannot tell the colors apart. */
+export const colorConfig: Record<Color, { name: string; symbol: string; textClass: string; panelClass: string }> = {
+  saphir: { name: 'Saphir', symbol: '▲', textClass: 'text-steampunk-saphir', panelClass: 'border-steampunk-saphir/60 bg-steampunk-saphir/10' },
+  topaze: { name: 'Topaze', symbol: '■', textClass: 'text-steampunk-topaze', panelClass: 'border-steampunk-topaze/60 bg-steampunk-topaze/10' },
+  amethyst: { name: 'Améthyste', symbol: '●', textClass: 'text-steampunk-amethyst', panelClass: 'border-steampunk-amethyst/60 bg-steampunk-amethyst/10' },
+};
 
 export interface Combination {
   saphir: Digit;
@@ -43,6 +52,8 @@ export interface GameState {
   gameStatus: 'playing' | 'won' | 'lost' | 'abandoned';
   difficulty: Difficulty;
   difficultyScore: number; // 0-100, from the analyses a logical player needs
+  referenceAnalyses: number; // Analyses the simulated reference player needs
+  daily?: string; // Date (YYYY-MM-DD) of the daily challenge this game is
   testHistory: Array<{
     round: number;
     test: Combination;

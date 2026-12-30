@@ -1,36 +1,59 @@
 import { GameState, Combination, TestSchema, TestResult, Difficulty, RuleLetter } from './gameTypes';
 import { validateCriteria } from './criteriaLogic';
 import { difficultyRanges, generatePuzzleWithDifficulty } from './puzzleGenerator';
+import { Random } from './random';
 import { serializePuzzle } from './shareCode';
 
 const WRONG_SOLUTION_EXTRA_ROUNDS = 1;
 
-export function initializeGame(difficulty: Difficulty): GameState {
-  const { cards, solution, difficultyScore } = generatePuzzleWithDifficulty(difficulty);
+/** Marks a wrong proposal in the history, where analyses have the id of their card. */
+export const FAILED_SOLUTION = 'failed_solution';
 
-  const params = difficultyRanges[difficulty];
+export const difficultyNames: Record<Difficulty, string> = {
+  easy: 'Facile',
+  medium: 'Moyen',
+  hard: 'Difficile',
+  expert: 'Expert',
+};
 
+type NewGame = Pick<GameState,
+  'masterCombination' | 'criteriaCards' | 'maxRounds' | 'maxTestsPerRound' |
+  'difficulty' | 'difficultyScore' | 'referenceAnalyses' | 'serialization'>;
+
+/** A game at its first round, before the player does anything. */
+export function createGame(puzzle: NewGame): GameState {
   return {
-    masterCombination: solution,
-    criteriaCards: cards,
+    ...puzzle,
     currentRound: 1,
     testsThisRound: 0,
-    maxRounds: params.maxRounds,
-    maxTestsPerRound: params.maxTestsPerRound,
     currentTest: { saphir: 1, topaze: 1, amethyst: 1 },
-    combinationLocked: false, // Start with the combination unlocked
+    combinationLocked: false,
     gameStatus: 'playing',
+    testHistory: [],
+    impossibleNumbers: { saphir: new Set(), topaze: new Set(), amethyst: new Set() },
+    eliminatedRules: new Set(),
+  };
+}
+
+export function initializeGame(difficulty: Difficulty, random?: Random): GameState {
+  const { cards, solution, analyses, difficultyScore } = generatePuzzleWithDifficulty(difficulty, random);
+  const { maxRounds, maxTestsPerRound } = difficultyRanges[difficulty];
+
+  return createGame({
+    masterCombination: solution,
+    criteriaCards: cards,
+    maxRounds,
+    maxTestsPerRound,
     difficulty,
     difficultyScore,
-    testHistory: [],
-    impossibleNumbers: {
-      saphir: new Set(),
-      topaze: new Set(),
-      amethyst: new Set()
-    },
-    eliminatedRules: new Set(),
-    serialization: serializePuzzle(solution, cards, difficulty)
-  };
+    referenceAnalyses: analyses,
+    serialization: serializePuzzle(solution, cards, difficulty),
+  });
+}
+
+/** Analyses done since the start of the game. Proposals do not count. */
+export function countAnalyses(game: GameState): number {
+  return game.testHistory.filter(entry => entry.cardId !== FAILED_SOLUTION).length;
 }
 
 export function performTest(gameState: GameState, testSchema: TestSchema): GameState {
@@ -92,7 +115,7 @@ export function submitSolution(gameState: GameState, solution: Combination): Gam
     {
       round: gameState.currentRound,
       test: solution,
-      cardId: 'failed_solution', // Special ID to identify failed solutions
+      cardId: FAILED_SOLUTION,
       result: 'failure' as TestResult
     },
     ...gameState.testHistory

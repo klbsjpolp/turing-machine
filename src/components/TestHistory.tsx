@@ -1,6 +1,6 @@
 import React from 'react';
 import { GameState, CriteriaCard, Combination, TestResult } from '@/lib/gameTypes';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { FAILED_SOLUTION } from '@/lib/gameLogic';
 import { CheckCircle, XCircle } from 'lucide-react';
 import { SequenceDisplay } from './SequenceDisplay';
 import {formatRuleWithColors} from "@/lib/formatRules.tsx";
@@ -19,13 +19,10 @@ function isNormalRound(round: Round): round is NormalRound {
 }
 
 export const TestHistory: React.FC<TestHistoryProps> = ({ history, criteriaCards }) => {
-  // Regrouper les essais par round
-  // Extract failed solutions from history
-  history.filter(entry => entry.cardId === 'failed_solution');
-// Process regular test entries
+  // Regrouper les essais par manche
   const rounds = history
     .reduce((acc, entry) => {
-      if (entry.cardId === 'failed_solution')
+      if (entry.cardId === FAILED_SOLUTION)
           acc.push({round: entry.round + 0.5, test: entry.test} as FailedSolutionRound);
       else {
         let round = acc.filter(isNormalRound).find(r => r.round === entry.round);
@@ -44,16 +41,15 @@ export const TestHistory: React.FC<TestHistoryProps> = ({ history, criteriaCards
     criteriaCards.find(card => card.id === cardId)?.name || cardId.replace(/_/g, ' ');
 
   return (
-    <div className="paper-panel h-full flex flex-col">
-      <div className="paper-panel-title">Journal de bord</div>
-      <ScrollArea className="h-96 flex-grow pr-3">
+    <section className="paper-panel">
+      <h2 className="paper-panel-title">Journal de bord</h2>
         {history.length === 0 ? (
-          <div className="opacity-60 text-center py-8">
+          <div className="text-center py-4">
             <p className="text-lg">Aucune analyse effectuée.</p>
             <p className="text-sm mt-2">Sélectionnez une carte et lancez votre première analyse</p>
           </div>
         ) : (
-          <div className="test-history-grid-container">
+          <div className="test-history-grid-container" tabIndex={0} role="region" aria-label="Analyses de la partie">
             {/* Regular Test History Grid */}
             <div className="test-history-grid" style={{ gridTemplateColumns: `min-content repeat(${cardIds.length}, 1fr)` }}>
               <div className="test-history-corner"></div>
@@ -74,9 +70,9 @@ export const TestHistory: React.FC<TestHistoryProps> = ({ history, criteriaCards
                         return (
                           <div key={cardId} className="test-history-cell">
                             {result === 'success' ? (
-                              <CheckCircle className="text-green-700" size={22} />
+                              <CheckCircle className="text-green-700" size={22} role="img" aria-label="Respectée" />
                             ) : (result === 'failure') ? (
-                              <XCircle className="text-red-700" size={22} />
+                              <XCircle className="text-red-700" size={22} role="img" aria-label="Non respectée" />
                             ) : null}
                           </div>
                         );
@@ -90,7 +86,7 @@ export const TestHistory: React.FC<TestHistoryProps> = ({ history, criteriaCards
                         <SequenceDisplay saphir={round.test.saphir} topaze={round.test.topaze} amethyst={round.test.amethyst} />
                       </div>
                       <div className="test-history-failed-solution-row">
-                        <span className="text-red-700">Solution incorrecte</span>
+                        <span className="text-red-800">Solution incorrecte</span>
                       </div>
                     </React.Fragment>
                   );
@@ -98,7 +94,6 @@ export const TestHistory: React.FC<TestHistoryProps> = ({ history, criteriaCards
             </div>
           </div>
         )}
-      </ScrollArea>
-    </div>
+    </section>
   );
 };

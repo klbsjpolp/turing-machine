@@ -1,0 +1,4 @@
+# Transitive dependency of the build only (workbox-build), whose requested line is vulnerable.
+# Remove it once workbox-build asks for a patched version.
+overrides:
+  glob@11: '>=14.0.6 <15'

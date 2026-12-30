@@ -17,7 +17,7 @@ export const CriteriaCardRules: React.FC<CriteriaCardRulesProps> = ({ rules, isC
       const letter = RuleLetters[index];
       const crossedOut = isCrossedOut(letter);
       const ruleText = (
-        <span className={`punch-rule-text ${crossedOut ? 'line-through opacity-50' : ''}`}>
+        <span className={`punch-rule-text ${crossedOut ? 'line-through opacity-75' : ''}`}>
           {formatRuleWithColors(text)}
         </span>
       );

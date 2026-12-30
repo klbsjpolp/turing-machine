@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Cinzel+Decorative:wght@400;700;900&display=swap')
-layer(base);
 
 @import 'tailwindcss';
 
@@ -35,23 +33,15 @@ layer(base);
   --color-card: hsl(var(--card));
   --color-card-foreground: hsl(var(--card-foreground));
 
-  --color-sidebar: hsl(var(--sidebar-background));
-  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
-  --color-sidebar-primary: hsl(var(--sidebar-primary));
-  --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
-  --color-sidebar-accent: hsl(var(--sidebar-accent));
-  --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
-  --color-sidebar-border: hsl(var(--sidebar-border));
-  --color-sidebar-ring: hsl(var(--sidebar-ring));
 
   --color-steampunk-bronze: #6b5a4c;
   --color-steampunk-copper: #a16640;
   --color-steampunk-brass: #bfa66b;
   --color-steampunk-gold: #d9c06c;
   --color-steampunk-dark-bronze: #504339;
-  --color-steampunk-saphir: #3366cc;
-  --color-steampunk-topaze: #d4a017;
-  --color-steampunk-amethyst: #a666cc;
+  --color-steampunk-saphir: #2450a8;
+  --color-steampunk-topaze: #7d5700;
+  --color-steampunk-amethyst: #7e3aa8;
   --color-steampunk-steam: #e9e8e2;
   --color-steampunk-coal: #26282c;
   --color-steampunk-paper: #f5e8c8;
@@ -65,8 +55,6 @@ layer(base);
 
   --animate-gear-rotate: gear-rotate 20s linear infinite;
   --animate-steam-rise: steam-rise 3s ease-out infinite;
-  --animate-lever-pull: lever-pull 0.8s ease-in-out;
-  --animate-button-press: button-press 0.2s ease-in-out;
   @keyframes gear-rotate {
     from {
       transform: rotate(0deg);
@@ -83,28 +71,6 @@ layer(base);
     100% {
       transform: translateY(-50px) scale(1.5);
       opacity: 0;
-    }
-  }
-  @keyframes lever-pull {
-    0% {
-      transform: rotate(0deg);
-    }
-    50% {
-      transform: rotate(-30deg);
-    }
-    100% {
-      transform: rotate(0deg);
-    }
-  }
-  @keyframes button-press {
-    0% {
-      transform: translateY(0) scale(1);
-    }
-    50% {
-      transform: translateY(2px) scale(0.95);
-    }
-    100% {
-      transform: translateY(0) scale(1);
     }
   }
 }
@@ -170,14 +136,6 @@ layer(base);
 
     --radius: 0.2rem;
 
-    --sidebar-background: 220 13% 18%; /* steampunk-coal */
-    --sidebar-foreground: 45 20% 90%; /* steampunk-steam */
-    --sidebar-primary: 50 70% 60%; /* steampunk-gold */
-    --sidebar-primary-foreground: 220 13% 18%; /* steampunk-coal */
-    --sidebar-accent: 30 25% 25%; /* steampunk-darkBronze */
-    --sidebar-accent-foreground: 45 20% 90%; /* steampunk-steam */
-    --sidebar-border: 30 25% 35%; /* steampunk-bronze */
-    --sidebar-ring: 50 70% 60%; /* steampunk-gold */
   }
 
   .dark {
@@ -208,14 +166,6 @@ layer(base);
     --border: 30 25% 35%; /* steampunk-bronze */
     --input: 30 25% 25%; /* steampunk-darkBronze */
     --ring: 25 50% 50%; /* steampunk-copper */
-    --sidebar-background: 220 13% 10%; /* darker coal */
-    --sidebar-foreground: 45 20% 80%; /* dimmer steam */
-    --sidebar-primary: 50 70% 60%; /* steampunk-gold */
-    --sidebar-primary-foreground: 220 13% 18%; /* steampunk-coal */
-    --sidebar-accent: 30 25% 25%; /* steampunk-darkBronze */
-    --sidebar-accent-foreground: 45 20% 90%; /* steampunk-steam */
-    --sidebar-border: 30 25% 35%; /* steampunk-bronze */
-    --sidebar-ring: 50 70% 60%; /* steampunk-gold */
   }
 }
 
@@ -225,134 +175,121 @@ layer(base);
   }
 
   body {
-    @apply bg-background text-foreground font-['IM_Fell_English'] 
-           bg-[url('https://www.transparenttextures.com/patterns/textured-paper.png')];
+    @apply bg-steampunk-coal text-foreground font-['IM_Fell_English'];
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-steampunk-saphir);
+    outline-offset: 2px;
   }
 
   h1, h2, h3, h4, h5, h6 {
     @apply font-['Cinzel_Decorative'];
   }
 
-  .pressable:not(:disabled) {
-    @apply transition-transform duration-100;
-  }
-  .pressable:not(:disabled):hover {
-    @apply brightness-110;
-  }
-  .pressable:not(:disabled):active {
-    transform: translateY(2px);
-    @apply brightness-95;
-  }
-
-  .gear {
-    @apply text-steampunk-bronze animate-gear-rotate
-  }
-
   .rivet {
     @apply absolute w-3 h-3 rounded-full z-20 bg-[radial-gradient(circle_at_30%_30%,hsl(45_50%_55%),hsl(30_25%_25%))] shadow-[1px_1px_2px_black];
   }
 
+  .machine-frame {
+    @apply relative p-2 border-4 border-double border-steampunk-bronze bg-steampunk-coal/50 lg:p-6 lg:border-8;
+  }
+
+  .icon-button {
+    @apply size-11 shrink-0 flex items-center justify-center rounded-sm border-2 cursor-pointer
+    border-steampunk-brass text-steampunk-gold hover:bg-steampunk-brass/20 focus-visible:outline-steampunk-gold;
+  }
+
+  /* One column on small screens. The console and the log stay in view next to the cards on large ones. */
+  .game-layout {
+    @apply grid gap-3 items-start pb-20 lg:gap-6 lg:pb-0;
+    grid-template-columns: minmax(0, 1fr);
+
+    @variant lg {
+      grid-template-columns: 23rem minmax(0, 1fr);
+      grid-template-areas: 'console cards' 'log cards';
+      grid-template-rows: auto 1fr;
+    }
+    @variant 2xl {
+      grid-template-columns: 23rem minmax(0, 1fr) 25rem;
+      grid-template-areas: 'console cards log';
+      grid-template-rows: auto;
+    }
+  }
+  .console-area {
+    @apply lg:[grid-area:console] 2xl:sticky 2xl:top-24;
+  }
+  .cards-area {
+    @apply lg:[grid-area:cards];
+  }
+  .log-area {
+    @apply lg:[grid-area:log] 2xl:sticky 2xl:top-24;
+  }
+
+  /* Within thumb reach on small screens, whatever the scroll position */
+  .action-bar {
+    @apply grid grid-cols-3 gap-2 fixed inset-x-0 bottom-0 z-30 p-2 bg-steampunk-paper border-t-2 border-steampunk-bronze
+    lg:static lg:grid-cols-1 lg:p-0 lg:pt-4 lg:mt-4 lg:border-t-2 lg:border-dashed lg:border-amber-800/30;
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+
+    .ink-button {
+      @apply px-1 text-xs leading-tight sm:text-sm;
+    }
+  }
+
+  .status-item {
+    @apply relative overflow-hidden px-2 py-1 text-center rounded-sm bg-steampunk-paper text-[#5a3d33];
+    font-family: 'Courier New', Courier, monospace;
+  }
+
+  /* The symbol repeats what the color says, so screen readers can skip it */
+  .color-name::before {
+    content: attr(data-symbol) '\2009';
+    content: attr(data-symbol) '\2009' / '';
+    font-size: 0.8em;
+  }
+
   /* Digit Selector with Rails */
   .digit-selector {
-    @apply relative w-10 h-20 mx-1 p-0 bg-transparent border-none cursor-pointer
-    flex flex-col items-center justify-start outline-hidden;
+    @apply relative w-full h-14 p-0 bg-transparent border-none cursor-pointer flex flex-col items-center justify-start;
 
     .digit-value {
-      @apply w-10 h-10 flex items-center justify-center text-2xl font-mono font-bold
-      text-amber-900 bg-amber-900/10 rounded-full transition-all duration-300
-      ease-in-out relative z-10 border-2 border-amber-900/30 translate-y-0;
+      @apply w-9 h-9 flex items-center justify-center text-xl font-mono font-bold
+      text-amber-900 bg-[#e6d3b0] rounded-full transition-all duration-300
+      ease-in-out relative z-10 border-2 border-amber-900/40 translate-y-5;
     }
 
     .digit-rail {
-      @apply absolute top-0 left-1/2 -translate-x-1/2 w-1 h-1/2
-      bg-amber-900/40 rounded z-0;
+      @apply absolute top-0 left-1/2 -translate-x-1/2 w-1 h-full bg-amber-900/30 rounded z-0;
     }
 
     .styled-x {
-      @apply absolute w-8 h-8 cursor-pointer opacity-80 in-[.possible]:hidden
-      after:absolute  after:left-1/2  after:top-1/2  after:bg-steampunk-bronze  after:rounded-xs  after:origin-center  after:w-[180%]  after:h-[3px]  after:-translate-1/2  after:-rotate-45
-      before:absolute before:left-1/2 before:top-1/2 before:bg-steampunk-bronze before:rounded-xs before:origin-center before:w-[180%] before:h-[3px] before:-translate-1/2 before:rotate-45;
-    }
-
-    &.selected {
-      .digit-value {
-        @apply text-amber-50 bg-amber-900 shadow-[0_0_10px_rgba(180,83,9,0.5)]
-        border-amber-50/50 translate-y-0;
-      }
-
-      .digit-rail {
-        @apply translate-y-6;
-      }
-    }
-
-    &:not(.selected) {
-      .digit-value {
-        @apply translate-y-full opacity-80;
-      }
-
-      .digit-rail {
-        @apply h-1/3 translate-y-1/2 rounded-b-none;
-      }
-    }
-
-    &.animating {
-      transition: all 300ms cubic-bezier(0.4, 0, 0.2, 1);
+      @apply absolute w-7 h-7 in-[.possible]:hidden
+      after:absolute after:left-1/2 after:top-1/2 after:bg-red-800 after:rounded-xs after:origin-center after:w-[150%] after:h-[3px] after:-translate-1/2 after:-rotate-45
+      before:absolute before:left-1/2 before:top-1/2 before:bg-red-800 before:rounded-xs before:origin-center before:w-[150%] before:h-[3px] before:-translate-1/2 before:rotate-45;
     }
 
     &:disabled {
       cursor: not-allowed;
-      opacity: 0.5;
 
       .digit-value {
-        background: rgba(100, 100, 100, 0.1);
-        border-color: rgba(100, 100, 100, 0.2);
-        color: #6b7280;
-        box-shadow: none;
+        @apply opacity-60;
       }
+    }
 
-      .digit-rail {
-        background: rgba(100, 100, 100, 0.15);
-      }
+    /* Also when locked: the chosen digits are needed to read the results */
+    &.selected .digit-value {
+      @apply text-amber-50 bg-amber-900 border-amber-50/50 shadow-[0_0_10px_rgba(180,83,9,0.5)] translate-y-0 opacity-100;
     }
   }
 
-  .control-button {
-    @apply w-12 h-12 flex items-center justify-center rounded-md border-2 
-           bg-linear-to-b from-steampunk-bronze to-steampunk-dark-bronze 
-           transition-all duration-100 border-steampunk-dark-bronze 
-           text-steampunk-steam shadow-[0_4px_0_0] shadow-steampunk-dark-bronze;
-  }
-
-  .control-button:hover {
-    @apply brightness-110;
-  }
-
-  .control-button:active {
-    @apply shadow-[0_2px_0_0] shadow-steampunk-dark-bronze translate-y-0.5;
-  }
-
-  .chimney {
-    @apply absolute w-12 h-20 bg-linear-to-b from-steampunk-dark-bronze to-steampunk-coal border-x-2 border-b-2 border-steampunk-bronze rounded-t-sm z-0;
-    top: 80px;
-    left: 20%;
-  }
-  .chimney::before {
-    content: '';
-    @apply absolute -top-3 left-1/2 -translate-x-1/2 w-16 h-3 bg-steampunk-bronze rounded-sm;
-  }
-
-  .decorative-pipe {
-    @apply absolute bg-linear-to-r from-steampunk-copper to-steampunk-brass rounded-full shadow-md z-0;
-  }
-  .pipe-1 {
-    @apply w-48 h-5 top-24 -left-16 -rotate-45;
-  }
-  .pipe-2 {
-    @apply w-48 h-5 top-24 -right-16 rotate-45;
+  .toggle-impossible-btn {
+    @apply w-full h-7 mt-0.5 flex items-center justify-center rounded-sm text-sm font-bold cursor-pointer
+    text-red-800/80 hover:bg-red-100 aria-pressed:bg-red-800 aria-pressed:text-white;
   }
 
   .paper-panel {
-    @apply p-4 rounded-sm border;
+    @apply p-4 rounded-sm border border-steampunk-bronze;
     background-color: var(--color-steampunk-paper);
     color: #5a3d33;
     font-family: 'Courier New', Courier, monospace;
@@ -360,12 +297,13 @@ layer(base);
   }
 
   .paper-panel-title {
-    @apply text-2xl font-bold text-amber-900/80 mb-4 text-center border-b-2 border-dashed border-amber-800/30 pb-2;
+    @apply text-2xl font-bold text-amber-900 mb-4 text-center border-b-2 border-dashed border-amber-800/30 pb-2;
     font-family: 'Cinzel Decorative', serif;
   }
 
   .ink-button {
-    @apply w-full h-12 rounded-sm border-2 transition-all duration-150 font-bold text-lg;
+    @apply min-h-11 px-4 rounded-sm border-2 transition-all duration-150 font-bold cursor-pointer;
+    font-family: 'Courier New', Courier, monospace;
     border-color: #5a3d33;
     color: #5a3d33;
     background-color: transparent;
@@ -388,6 +326,16 @@ layer(base);
     transform: translateY(0);
   }
 
+  .ink-button.primary {
+    background-color: #5a3d33;
+    color: var(--color-steampunk-paper-light);
+    box-shadow: 0 3px #33211b;
+  }
+
+  .ink-button.primary:hover {
+    background-color: #6f4d41;
+  }
+
   .ink-button.destructive {
     border-color: #991b1b;
     color: #991b1b;
@@ -400,10 +348,6 @@ layer(base);
 
   .ink-button.destructive:active {
     box-shadow: 0 1px #991b1b;
-  }
-
-  .history-entry {
-    @apply p-2 rounded-sm border bg-steampunk-paper-light;
   }
 
   .punch-card-container {
@@ -501,6 +445,19 @@ layer(base);
       @apply flex justify-between items-center border-b-2 border-dashed border-amber-800/30 pb-2;
     }
 
+    .punch-card-analyze {
+      @apply flex-1 min-h-9 flex justify-between items-center gap-2 text-left cursor-pointer aria-disabled:cursor-default;
+    }
+
+    .punch-card-action {
+      @apply shrink-0 flex items-center gap-1 px-2 py-1 rounded-sm border border-amber-800/60 text-xs text-amber-900;
+      font-family: 'Courier New', Courier, monospace;
+
+      [aria-disabled='true'] > & {
+        @apply invisible;
+      }
+    }
+
     .punch-card-body {
       @apply flex-grow space-y-1;
     }
@@ -526,7 +483,7 @@ layer(base);
     }
 
     .punch-divider {
-      @apply flex items-center justify-center gap-2 text-xs text-amber-900/60;
+      @apply flex items-center justify-center gap-2 text-xs text-amber-900;
     }
   }
 
@@ -534,12 +491,6 @@ layer(base);
   @keyframes gear-rotate {
     from { transform: rotate(0deg); }
     to { transform: rotate(360deg); }
-  }
-
-  @keyframes lever-pull {
-    0% { transform: translateY(0) rotate(0); }
-    50% { transform: translateY(2px) rotate(-1deg); }
-    100% { transform: translateY(0) rotate(0); }
   }
 
   @keyframes flash-success {
@@ -586,10 +537,6 @@ layer(base);
     animation: gear-rotate 20s linear infinite;
   }
 
-  .animate-lever-pull {
-    animation: lever-pull 0.8s ease-in-out;
-  }
-
   .animate-flash-success {
     animation: flash-success 0.8s ease-out;
   }
@@ -603,7 +550,7 @@ layer(base);
   }
 
   .animate-flicker-defeat {
-    animation: flicker-defeat 1s linear infinite;
+    animation: flicker-defeat 1s linear 3;
   }
 
   .animate-dim-pulse {
@@ -631,16 +578,6 @@ layer(base);
       transform: translateY(0) scale(1);
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2) !important;
     }
-  }
-
-  .toggle-impossible-btn {
-    @apply transition-all duration-150 shadow-sm border-2 outline-none;
-    font-family: 'Cinzel Decorative', serif;
-    font-weight: bold;
-    letter-spacing: 0.02em;
-  }
-  .toggle-impossible-btn[disabled] {
-    @apply opacity-50 cursor-not-allowed shadow-none;
   }
 
   .test-history-grid-container {
@@ -675,9 +612,9 @@ layer(base);
     transform: rotate(180deg);
     font-family: 'Cinzel Decorative', serif;
     font-weight: bold;
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     letter-spacing: 0.04em;
-    color: #a16640;
+    color: #7a4a2b;
     white-space: nowrap;
     user-select: none;
   }
@@ -708,5 +645,19 @@ layer(base);
     & > *:last-child {
       border-bottom: none;
     }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .steam-particle {
+    display: none;
   }
 }

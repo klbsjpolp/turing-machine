@@ -16,8 +16,8 @@ export const CriteriaCardSimpleComponent: React.FC<CriteriaCardSimpleComponentPr
         <h3 className="font-bold">
           {formatRuleWithColors(card.name)}
         </h3>
-        <div className="punch-card-result">
-          {card.successRule}
+        <div className="punch-card-result shrink-0 pl-2 whitespace-nowrap">
+          Règle {card.successRule}
         </div>
       </div>
 

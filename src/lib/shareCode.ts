@@ -274,6 +274,6 @@ export function deserializePuzzle(code: string): SharedPuzzle {
     assertPlayable({ solution, cards });
     return { solution, cards, difficulty, version };
   } catch (error) {
-    throw new Error(`Invalid serialization format: ${error instanceof Error ? error.message : error}`);
+    throw new Error(`Invalid serialization format: ${error instanceof Error ? error.message : error}`, { cause: error });
   }
 }

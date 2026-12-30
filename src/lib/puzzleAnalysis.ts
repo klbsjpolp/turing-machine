@@ -50,7 +50,10 @@ function listHypotheses(tables: RuleTable[]): Hypothesis[] {
 
 const countCandidates = (hypotheses: Hypothesis[]) => new Set(hypotheses.map(h => h.combination)).size;
 
-const plogp = (n: number) => n > 0 ? n * Math.log2(n) : 0;
+// Math.log2 may differ in its last bits between browsers, which could break a tie another
+// way and give a different daily puzzle. Rounding keeps the sums below exact.
+const PRECISION = 2 ** 20;
+const plogp = (n: number) => n > 0 ? Math.round(n * Math.log2(n) * PRECISION) / PRECISION : 0;
 
 /** Expected information, in bits, of every [card][combination] analysis. */
 function getInformation(tables: RuleTable[], hypotheses: Hypothesis[]): number[][] {
