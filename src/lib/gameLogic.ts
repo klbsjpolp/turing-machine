@@ -3,6 +3,8 @@ import { validateCriteria } from './criteriaLogic';
 import { difficultyRanges, generatePuzzleWithDifficulty } from './puzzleGenerator';
 import { serializePuzzle } from './shareCode';
 
+const WRONG_SOLUTION_EXTRA_ROUNDS = 1;
+
 export function initializeGame(difficulty: Difficulty): GameState {
   const { cards, solution, difficultyScore } = generatePuzzleWithDifficulty(difficulty);
 
@@ -96,19 +98,24 @@ export function submitSolution(gameState: GameState, solution: Combination): Gam
     ...gameState.testHistory
   ];
 
-  // Incorrect solution: penalize by advancing to the next round.
-  return nextRound({
+  // A wrong solution also costs the next round. Otherwise guessing would be free
+  // once the analyses of the current round are used.
+  return advanceRounds({
     ...gameState,
     testHistory: newHistory
-  });
+  }, 1 + WRONG_SOLUTION_EXTRA_ROUNDS);
 }
 
 export function nextRound(gameState: GameState): GameState {
+  return advanceRounds(gameState, 1);
+}
+
+function advanceRounds(gameState: GameState, rounds: number): GameState {
   if (gameState.gameStatus !== 'playing') {
     return gameState;
   }
 
-  const newRound = gameState.currentRound + 1;
+  const newRound = gameState.currentRound + rounds;
 
   if (newRound > gameState.maxRounds) {
     return {

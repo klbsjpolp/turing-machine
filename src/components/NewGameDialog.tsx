@@ -34,7 +34,13 @@ export function NewGameDialog({ open, onOpenChange, onStartGame }: NewGameDialog
       }
     } else {
       // If no serialization is provided, start the game with the selected difficulty
-      onStartGame(difficulty, null);
+      try {
+        onStartGame(difficulty, null);
+      } catch (err) {
+        console.error(err);
+        setError('Aucun casse-tête trouvé. Réessayez.');
+        return;
+      }
       // Reset the form
       setSerialization('');
       setError(null);

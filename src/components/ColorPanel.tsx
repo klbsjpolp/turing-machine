@@ -13,8 +13,6 @@ interface ColorPanelProps {
   selectedDigit: Digit;
   onDigitSelect: (color: Color, digit: Digit) => void;
   disabled?: boolean;
-  /** Report the digit at the click instead of after the animation. */
-  immediate?: boolean;
   impossibleNumbers?: Set<Digit>;
   onToggleImpossible?: (color: Color, digit: Digit) => void;
 }
@@ -24,7 +22,6 @@ export const ColorPanel: React.FC<ColorPanelProps> = ({
   selectedDigit,
   onDigitSelect,
   disabled,
-  immediate = false,
   impossibleNumbers = new Set(),
   onToggleImpossible
 }) => {
@@ -58,9 +55,8 @@ export const ColorPanel: React.FC<ColorPanelProps> = ({
     if (digit !== selectedDigit) {
       playMechanicalSound();
       setAnimatingDigit(digit);
-      if (immediate) onDigitSelect(color, digit as Digit);
+      onDigitSelect(color, digit as Digit); // Now, so that a quick next action uses it
       setTimeout(() => {
-        if (!immediate) onDigitSelect(color, digit as Digit);
         setAnimatingDigit(null);
       }, 300);
     }

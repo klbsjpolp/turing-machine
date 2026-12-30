@@ -20,22 +20,16 @@ export const TuringMachine: React.FC = () => {
   const [analyzingCardId, setAnalyzingCardId] = useState<string | null>(null);
   // True from the click on a card until its result is recorded
   const [resultPending, setResultPending] = useState(false);
-  const resultPendingRef = useRef(false); // Same value, readable from delayed callbacks
   const analysisTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   // The combination being proposed, separate from the one locked for this round's analyses
   const [proposedSolution, setProposedSolution] = useState<Combination | null>(null);
   const [lightingEffect, setLightingEffect] = useState<LightingEffect>('default');
   const [newGameDialogOpen, setNewGameDialogOpen] = useState(true); // Open dialog by default
 
-  const updateResultPending = (pending: boolean) => {
-    resultPendingRef.current = pending;
-    setResultPending(pending);
-  };
-
   const cancelAnalysis = () => {
     analysisTimers.current.forEach(clearTimeout);
     analysisTimers.current = [];
-    updateResultPending(false);
+    setResultPending(false);
     setAnalyzingCardId(null);
   };
 
@@ -49,9 +43,7 @@ export const TuringMachine: React.FC = () => {
   };
 
   const handleDigitSelect = (color: Color, digit: Digit) => {
-    // ColorPanel calls this after its own animation, so check the current state
-    // rather than the one captured when the digit was clicked.
-    if (resultPendingRef.current) {
+    if (resultPending) {
       return;
     }
 
@@ -82,13 +74,13 @@ export const TuringMachine: React.FC = () => {
 
     const combination = gameState.currentTest;
     setAnalyzingCardId(cardId);
-    updateResultPending(true);
+    setResultPending(true);
     console.log(`🔧 PUNCH! Inserting card ${cardId} for analysis...`);
 
     const resultTimer = setTimeout(() => {
       // Apply the test to the latest state so nothing done meanwhile is lost
       setGameState(prev => prev && performTest(prev, { combination, cardId }));
-      updateResultPending(false);
+      setResultPending(false);
 
       if (validateCriteria(combination, card)) {
         console.log('✅ DING! Analysis successful!');
@@ -419,25 +411,25 @@ export const TuringMachine: React.FC = () => {
                 <h2 className="paper-panel-title">
                   Proposer la combinaison
                 </h2>
+                <p className="text-sm mb-4">
+                  Une erreur coûte cette manche et la suivante.
+                </p>
 
                 <div className="space-y-4 mb-6">
                   <ColorPanel
                     color="saphir"
                     selectedDigit={proposedSolution.saphir}
                     onDigitSelect={handleProposedDigit}
-                    immediate
                   />
                   <ColorPanel
                     color="topaze"
                     selectedDigit={proposedSolution.topaze}
                     onDigitSelect={handleProposedDigit}
-                    immediate
                   />
                   <ColorPanel
                     color="amethyst"
                     selectedDigit={proposedSolution.amethyst}
                     onDigitSelect={handleProposedDigit}
-                    immediate
                   />
                 </div>
 

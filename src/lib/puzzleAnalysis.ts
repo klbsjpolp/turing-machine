@@ -85,9 +85,11 @@ function getInformation(tables: RuleTable[], hypotheses: Hypothesis[]): number[]
 /**
  * Plays a puzzle like a careful player who never guesses: every analysis is the one
  * that tells the most, and rounds keep the same combination as in the real game.
- * The result is deterministic, so it can be used to compare puzzles.
+ * The result is deterministic by default, so it can be used to compare puzzles.
+ * `weigh` returns a factor applied to the value of each choice: random factors near 1
+ * give players who reason as well but do not make the same choices.
  */
-export function analyzePuzzle(cards: CriteriaCard[], maxTestsPerRound: number): PuzzleAnalysis {
+export function analyzePuzzle(cards: CriteriaCard[], maxTestsPerRound: number, weigh = () => 1): PuzzleAnalysis {
   const tables = cards.map(getRuleTable);
   const secretRules = cards.map(card => RuleLetters.indexOf(card.successRule));
   let hypotheses = listHypotheses(tables);
@@ -106,7 +108,7 @@ export function analyzePuzzle(cards: CriteriaCard[], maxTestsPerRound: number): 
       const value = information.map(byCombination => byCombination[combination])
         .sort((a, b) => b - a)
         .slice(0, maxTestsPerRound)
-        .reduce((sum, n) => sum + n, 0);
+        .reduce((sum, n) => sum + n, 0) * weigh();
       if (value > bestValue + 1e-9) {
         bestValue = value;
         tested = combination;
@@ -116,8 +118,9 @@ export function analyzePuzzle(cards: CriteriaCard[], maxTestsPerRound: number): 
     for (let test = 0; test < maxTestsPerRound && !isSolved(); test++) {
       if (test > 0) information = getInformation(tables, hypotheses);
       const values = information.map(byCombination => byCombination[tested]);
-      const card = values.indexOf(Math.max(...values));
-      if (values[card] < 1e-9) break;
+      if (Math.max(...values) < 1e-9) break;
+      const weighedValues = values.map(value => value * weigh());
+      const card = weighedValues.indexOf(Math.max(...weighedValues));
 
       const result = tables[card][secretRules[card]][tested];
       hypotheses = hypotheses.filter(h => tables[card][h.rules[card]][tested] === result);
@@ -126,6 +129,11 @@ export function analyzePuzzle(cards: CriteriaCard[], maxTestsPerRound: number): 
   }
 
   return { candidates, analyses: candidates.length - 1, rounds: Math.max(rounds, 1) };
+}
+
+/** Whether every card is needed: without any one of them, several combinations remain. */
+export function hasNoSuperfluousCard(cards: CriteriaCard[]): boolean {
+  return cards.every(card => findSolutions(cards.filter(other => other !== card)).length > 1);
 }
 
 /** Combinations that satisfy the secret rule of every card. */

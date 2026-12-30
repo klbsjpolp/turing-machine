@@ -39,7 +39,7 @@ Ce projet implémente une version solo numérique du jeu de déduction « Turing
 - **Assignation secrète** : Pour chaque carte, la bonne règle est choisie au hasard parmi celles que respecte la combinaison maîtresse.
 - **Déroulement** : À chaque manche, le joueur choisit une combinaison et la soumet à une ou plusieurs cartes. La machine affiche ✓ si la combinaison respecte la bonne règle de la carte, sinon ✗, et consigne le résultat.
 - **Notes** : Un clic sur une règle l'écarte (ou la rétablit). L'analyse se lance depuis le titre ou le bas de la carte.
-- **Proposition** : Le joueur peut proposer n'importe quelle combinaison à tout moment, même après une analyse. Une erreur coûte la manche.
+- **Proposition** : Le joueur peut proposer n'importe quelle combinaison à tout moment, même après une analyse. Une erreur coûte la manche en cours et la suivante.
 - **Objectif** : Déduire la combinaison avant la fin de la dernière manche.
 - **Partage** : Chaque partie affiche un code qui recrée le même casse-tête (voir [SERIALIZATION.md](SERIALIZATION.md)).
 
@@ -50,7 +50,7 @@ Ce projet implémente une version solo numérique du jeu de déduction « Turing
 | Difficile | 0-1 | 4-5 | 3 | 5 | 5-6 |
 | Expert | 0 | 5-6 | 3 | 5 | 7-8 |
 
-\* Pour un joueur simulé qui ne devine jamais et qui sait que les bonnes règles ne laissent qu'une combinaison possible. Un joueur qui propose au hasard entre deux manches peut finir plus tôt. Le générateur mesure ce nombre et rejette les casse-têtes hors de la plage (voir [l'ADR-002](docs/adr/0002-multi-rule-cards-and-measured-difficulty.md)).
+\* Pour des joueurs simulés qui ne devinent jamais et qui savent que les bonnes règles ne laissent qu'une combinaison possible. Quelqu'un qui devine peut finir plus tôt. Le générateur mesure ce nombre et rejette les casse-têtes hors de la plage (voir [l'ADR-002](docs/adr/0002-multi-rule-cards-and-measured-difficulty.md)).
 
 ### Liste des Cartes Critères (plus de 110 vérificateurs)
 
@@ -134,7 +134,7 @@ Avec ces cartes, une seule analyse suffit rarement à identifier la bonne règle
 
 ## Logique de Validation
 
-- Le système génère la combinaison, choisit les cartes, assigne une bonne règle par carte, vérifie l’unicité de la solution, puis mesure la difficulté.
+- Le système génère la combinaison, choisit les cartes, assigne une bonne règle par carte, vérifie que la solution est unique et qu'aucune carte n'est superflue, puis mesure la difficulté.
 - **Gestion des égalités** : Pour les comparaisons (ex: `Saphir > Topaze`), la condition opposée (`Saphir ≤ Topaze`) inclut le cas d'égalité. Les cartes à 2 règles sont toujours mutuellement exclusives, contrairement à certaines cartes à plusieurs règles.
 - Lors d’un test, la machine compare le schéma proposé à la bonne règle de la carte testée et retourne ✓ ou ✗.
 

@@ -262,23 +262,22 @@ describe('gameLogic', () => {
   });
 
   describe('submitSolution', () => {
+    // The mock cards (Saphir even, Saphir > Topaze, sum <= 8) accept 2-1-3 but not 5-5-5
+    const wrong: Combination = { saphir: 5, topaze: 5, amethyst: 5 };
+
     it('should win the game when correct solution is submitted', () => {
-      // Mock checkSolution to return true
-      const correctSolution = gameState.masterCombination;
-
-      const result = submitSolution(gameState, correctSolution);
-
-      // The result depends on whether the solution actually passes all criteria
-      expect(['won', 'playing']).toContain(result.gameStatus);
+      expect(submitSolution(gameState, gameState.masterCombination).gameStatus).toBe('won');
     });
 
-    it('should advance to next round when incorrect solution is submitted', () => {
-      const incorrectSolution: Combination = { saphir: 5, topaze: 5, amethyst: 5 };
+    it('should cost the current round and the next one when the solution is wrong', () => {
+      const result = submitSolution(gameState, wrong);
 
-      const result = submitSolution(gameState, incorrectSolution);
+      expect(result).toMatchObject({ gameStatus: 'playing', currentRound: 3, testsThisRound: 0, combinationLocked: false });
+      expect(result.testHistory).toEqual([{ round: 1, test: wrong, cardId: 'failed_solution', result: 'failure' }]);
+    });
 
-      // Should either advance round or stay the same if solution is actually correct
-      expect(result.currentRound).toBeGreaterThanOrEqual(gameState.currentRound);
+    it.each([[5, 'playing'], [6, 'lost'], [7, 'lost']])('should handle a wrong solution in round %i of 7: %s', (round, status) => {
+      expect(submitSolution({ ...gameState, currentRound: round }, wrong).gameStatus).toBe(status);
     });
 
     it('should not submit solution if game is not playing', () => {

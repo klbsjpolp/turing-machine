@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AllPossibleCards, validateCriteria } from '../criteriaLogic';
 import { CriteriaCard, Difficulty, RuleLetter } from '../gameTypes';
-import { analyzePuzzle, findSolutions } from '../puzzleAnalysis';
+import { analyzePuzzle, findSolutions, hasNoSuperfluousCard } from '../puzzleAnalysis';
 import { difficultyRanges, generatePuzzleWithDifficulty, getDifficultyForAnalyses } from '../puzzleGenerator';
 
 const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard', 'expert'];
@@ -35,6 +35,15 @@ describe('analyzePuzzle', () => {
   });
 });
 
+describe('hasNoSuperfluousCard', () => {
+  const needed = ['A_equality_saphir_1:A', 'A_equality_topaze_1:A', 'A_equality_amethyst_1:A'];
+
+  it('accepts cards that are all needed and rejects one that adds nothing', () => {
+    expect(hasNoSuperfluousCard(makeCards(...needed))).toBe(true);
+    expect(hasNoSuperfluousCard(makeCards(...needed, 'C_sum_gt6:B'))).toBe(false);
+  });
+});
+
 describe('generatePuzzleWithDifficulty', () => {
   it.each(DIFFICULTIES)('generates %s puzzles with a single solution and the promised difficulty', difficulty => {
     const settings = difficultyRanges[difficulty];
@@ -43,6 +52,7 @@ describe('generatePuzzleWithDifficulty', () => {
       expect(findSolutions(cards)).toEqual([solution]);
       expect(cards.every(card => validateCriteria(solution, card))).toBe(true);
       expect(new Set(cards.map(card => card.family)).size).toBe(cards.length);
+      expect(hasNoSuperfluousCard(cards)).toBe(true);
 
       const { candidates, analyses, rounds } = analyzePuzzle(cards, settings.maxTestsPerRound);
       expect(candidates[0]).toBeGreaterThanOrEqual(settings.minCandidates);
