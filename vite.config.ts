@@ -1,9 +1,8 @@
-import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react-swc";
+import { configDefaults, defineConfig } from "vitest/config";
+import react from "@vitejs/plugin-react";
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from "vite-plugin-pwa";
 import path from "path";
-/// <reference types="vitest" />
 
 // https://vitejs.dev/config/
 export default defineConfig(() => ({
@@ -21,6 +20,10 @@ export default defineConfig(() => ({
     tailwindcss(),
     VitePWA({
       registerType: "autoUpdate",
+      workbox: {
+        // woff2 for the fonts, so that the installed game looks the same offline
+        globPatterns: ["**/*.{js,css,html,woff2}"],
+      },
       includeAssets: [
         "favicon.svg",
         "robots.txt",
@@ -62,12 +65,13 @@ export default defineConfig(() => ({
 
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
 
   test: {
     globals: true,
     environment: 'jsdom',
+    exclude: [...configDefaults.exclude, 'e2e/**'],
   },
 }));

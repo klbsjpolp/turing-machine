@@ -1,99 +1,70 @@
-import React, { useState, useRef } from 'react';
-import { Color, Digit } from '@/lib/gameTypes';
-
-// Mechanical sound effect
-const playMechanicalSound = () => {
-  const audio = new Audio('/sounds/mechanical-click.mp3');
-  audio.volume = 0.3;
-  audio.play().catch(e => console.log('Audio play failed:', e));
-};
+import React from 'react';
+import { Color, colorConfig, Digit, Digits } from '@/lib/gameTypes';
+import { playClick } from '@/lib/sound';
 
 interface ColorPanelProps {
   color: Color;
   selectedDigit: Digit;
   onDigitSelect: (color: Color, digit: Digit) => void;
   disabled?: boolean;
-  impossibleNumbers?: Set<Digit>;
+  impossibleNumbers?: ReadonlySet<Digit>;
   onToggleImpossible?: (color: Color, digit: Digit) => void;
 }
+
+const NONE: ReadonlySet<Digit> = new Set();
 
 export const ColorPanel: React.FC<ColorPanelProps> = ({
   color,
   selectedDigit,
   onDigitSelect,
   disabled,
-  impossibleNumbers = new Set(),
-  onToggleImpossible
+  impossibleNumbers = NONE,
+  onToggleImpossible,
 }) => {
-  const colorConfig = {
-    saphir: {
-      name: 'Saphir',
-      bgColor: 'bg-steampunk-saphir/20',
-      borderColor: 'border-blue-400',
-      textColor: 'text-amber-900/80'
-    },
-    topaze: {
-      name: 'Topaze',
-      bgColor: 'bg-steampunk-topaze/20',
-      borderColor: 'border-yellow-400',
-      textColor: 'text-amber-900/80'
-    },
-    amethyst: {
-      name: 'Améthyste',
-      bgColor: 'bg-steampunk-amethyst/20',
-      borderColor: 'border-purple-400',
-      textColor: 'text-amber-900/80'
-    }
-  };
+  const { name, symbol, panelClass, textClass } = colorConfig[color];
 
-  const config = colorConfig[color];
-
-  const digitRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const [animatingDigit, setAnimatingDigit] = useState<number | null>(null);
-
-  const handleDigitClick = (digit: number) => {
-    if (digit !== selectedDigit) {
-      playMechanicalSound();
-      setAnimatingDigit(digit);
-      onDigitSelect(color, digit as Digit); // Now, so that a quick next action uses it
-      setTimeout(() => {
-        setAnimatingDigit(null);
-      }, 300);
-    }
+  const handleDigitClick = (digit: Digit) => {
+    if (digit === selectedDigit) return;
+    playClick();
+    onDigitSelect(color, digit);
   };
 
   return (
-    <div className={`p-4 rounded-lg border-2 ${config.borderColor} ${config.bgColor} backdrop-blur-xs`}>
-      <h3 className={`text-lg font-bold ${config.textColor} mb-3 text-center`}>
-        {config.name}
+    <div role="group" aria-label={name} className={`flex items-center gap-1 p-2 rounded-lg border-2 ${panelClass}`}>
+      <h3 className={`w-18 shrink-0 text-xs font-bold text-center ${textClass}`}>
+        <span className="block text-xl leading-none" aria-hidden>{symbol}</span>
+        {name}
       </h3>
-      
-      <div className="flex justify-center items-end relative">
-        {[1, 2, 3, 4, 5].map((digit) => {
+      <div className="flex flex-1 justify-around">
+        {Digits.map(digit => {
           const isSelected = digit === selectedDigit;
-          const isAnimating = digit === animatingDigit;
-          const isImpossible = impossibleNumbers.has(digit as Digit);
+          const isImpossible = impossibleNumbers.has(digit);
 
           return (
-            <div key={digit} className="flex flex-col items-center mx-1">
+            <div key={digit} className="flex flex-col items-center flex-1 max-w-12">
               <button
-                ref={el => digitRefs.current[digit - 1] = el}
-                disabled={disabled || isImpossible}
-                className={`digit-selector ${isSelected ? 'selected' : ''} ${isAnimating ? 'animating' : ''} ${isImpossible ? '' : 'possible'}`}
-                onClick={() => handleDigitClick(digit)}
-                title={isImpossible ? "Chiffre marqué comme impossible" : undefined}
-              >
-                <span className="digit-value"><div className="styled-x"></div>{digit}</span>
-                <div className="digit-rail"></div>
-              </button>
-              {onToggleImpossible && <button
                 type="button"
-                className={`toggle-impossible-btn text-red-700 bg-red-100 rounded-full mt-1 w-5 h-5 flex items-center justify-center text-xs border ${isImpossible ? 'border-red-700' : 'border-red-200 opacity-50'}`}
-                aria-label="Marquer comme impossible"
-                onClick={() => onToggleImpossible(color, digit as Digit)}
+                disabled={disabled || isImpossible}
+                aria-label={`${name} ${digit}`}
+                aria-pressed={isSelected}
+                className={`digit-selector ${isSelected ? 'selected' : ''} ${isImpossible ? '' : 'possible'}`}
+                onClick={() => handleDigitClick(digit)}
+                title={isImpossible ? 'Chiffre marqué comme impossible' : undefined}
               >
-                ✗
-              </button>}
+                <span className="digit-value"><span className="styled-x"></span>{digit}</span>
+                <span className="digit-rail"></span>
+              </button>
+              {onToggleImpossible && (
+                <button
+                  type="button"
+                  className="toggle-impossible-btn"
+                  aria-label={`Marquer ${name} ${digit} comme impossible`}
+                  aria-pressed={isImpossible}
+                  onClick={() => onToggleImpossible(color, digit)}
+                >
+                  <span aria-hidden>✗</span>
+                </button>
+              )}
             </div>
           );
         })}

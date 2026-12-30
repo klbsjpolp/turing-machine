@@ -5,8 +5,10 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 on:
-  # Runs on pushes targeting the default branch
-  push:
+  # Runs once CI is done on the default branch
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
     branches: ["main"]
 
   # Allows you to run this workflow manually from the Actions tab
@@ -25,19 +27,47 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # CI runs can finish out of order, or be run again: never replace a newer version
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      latest: ${{ steps.compare.outputs.latest }}
+    steps:
+      - id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKED_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$tip" = "$CHECKED_SHA" ] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            echo "latest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Skipped: $CHECKED_SHA is no longer the latest commit on main"
+          fi
+
   # Build job
   build:
+    needs: check
+    # The event check keeps out pull requests from a fork's own "main" branch
+    if: >
+      needs.check.outputs.latest == 'true' && (
+        github.event_name == 'workflow_dispatch' ||
+        (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+      )
     runs-on: ubuntu-latest
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          # The commit that CI checked, which may no longer be the latest one
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: pnpm/action-setup@v4
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 24
           cache: 'pnpm'
       - name: Setup Pages
         uses: actions/configure-pages@v5

@@ -2,7 +2,7 @@
 
 ## Prérequis
 
-- Node.js (version >=18)
+- Node.js (version 22.12 ou 24 et plus)
 - pnpm (version fixée dans `package.json`)
 
 ## Installation
@@ -35,6 +35,13 @@
    pnpm lint
    pnpm typecheck
    ```
+
+4. Lancez les tests dans un navigateur :
+   ```bash
+   pnpm exec playwright install chromium # Une seule fois
+   pnpm test:e2e
+   ```
+   Pour utiliser un Chromium déjà installé, donnez son chemin dans `CHROMIUM_PATH`.
 
 ## Ajouter des dépendances
 

@@ -59,6 +59,7 @@ describe('gameLogic', () => {
       gameStatus: 'playing',
       difficulty: 'medium',
       difficultyScore: 25.5,
+      referenceAnalyses: 2,
       testHistory: [],
       impossibleNumbers: {
         saphir: new Set(),

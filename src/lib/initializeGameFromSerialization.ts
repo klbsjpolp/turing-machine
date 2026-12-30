@@ -1,4 +1,5 @@
 import { Difficulty, GameState } from './gameTypes';
+import { createGame } from './gameLogic';
 import { deserializePuzzle } from './shareCode';
 import { analyzePuzzle } from './puzzleAnalysis';
 import { difficultyRanges, getDifficultyForAnalyses, getDifficultyScore } from './puzzleGenerator';
@@ -27,26 +28,14 @@ export function initializeGameFromSerialization(serialization: string): GameStat
   const difficultyScore = getDifficultyScore(analyses);
   const difficulty = storedDifficulty ?? getDifficultyForAnalyses(analyses);
 
-  // Create a new game state with the deserialized puzzle
-  return {
+  return createGame({
     masterCombination: solution,
     criteriaCards: cards,
-    currentRound: 1,
-    testsThisRound: 0,
     maxRounds: params.maxRounds,
     maxTestsPerRound: params.maxTestsPerRound,
-    currentTest: { saphir: 1, topaze: 1, amethyst: 1 },
-    combinationLocked: false,
-    gameStatus: 'playing',
-    difficulty: difficulty,
-    difficultyScore: difficultyScore,
-    testHistory: [],
-    impossibleNumbers: {
-      saphir: new Set(),
-      topaze: new Set(),
-      amethyst: new Set()
-    },
-    eliminatedRules: new Set(),
-    serialization: serialization
-  };
+    difficulty,
+    difficultyScore,
+    referenceAnalyses: analyses,
+    serialization,
+  });
 }

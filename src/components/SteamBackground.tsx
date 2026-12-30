@@ -1,9 +1,9 @@
 
-import React, { useMemo } from 'react';
+import React, { useState } from 'react';
 
 export const SteamBackground: React.FC = () => {
   // Generate stable random positions for particles
-  const particles = useMemo(() => 
+  const [particles] = useState(() =>
     [...Array(20)].map((_, i) => ({
       id: i,
       left: Math.random() * 100,
@@ -11,8 +11,7 @@ export const SteamBackground: React.FC = () => {
       animationDelay: Math.random() * 3,
       animationDuration: 3 + Math.random() * 2,
       size: 3 + Math.random() * 2, // Random size between 3-5
-    })), []
-  );
+    })));
 
   return (
     <div className="fixed inset-0 pointer-events-none overflow-hidden z-1">
@@ -20,7 +19,7 @@ export const SteamBackground: React.FC = () => {
       {particles.map((particle) => (
         <div
           key={particle.id}
-          className="absolute rounded-full animate-steam-rise"
+          className="steam-particle absolute rounded-full animate-steam-rise"
           style={{
             left: `${particle.left}%`,
             bottom: `${particle.bottom}%`,

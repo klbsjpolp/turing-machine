@@ -12,14 +12,14 @@ export const LightingOverlay: React.FC<LightingOverlayProps> = ({ effect }) => {
     success: 'animate-flash-success bg-green-500',
     failure: 'animate-flash-failure bg-red-500',
     victory: 'animate-glow-victory bg-yellow-400',
-    defeat: 'animate-flicker-defeat bg-red-700',
+    defeat: 'opacity-30 animate-flicker-defeat bg-red-700',
     next_round: 'animate-dim-pulse bg-blue-800',
     abandoned: 'opacity-40 bg-gray-800',
   };
 
   return (
     <div
-      className={`absolute inset-0 w-full h-full pointer-events-none transition-opacity duration-1000 z-5 ${effectClasses[effect]}`}
+      className={`fixed inset-0 pointer-events-none transition-opacity duration-1000 z-5 ${effectClasses[effect]}`}
       style={{ mixBlendMode: 'color-dodge' }}
     />
   );

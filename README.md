@@ -18,6 +18,9 @@ pnpm lint
 # Lancement des tests
 pnpm test
 
+# Tests dans un navigateur (une fois : pnpm exec playwright install chromium)
+pnpm test:e2e
+
 # Construction du projet
 pnpm build
 ```
@@ -140,30 +143,21 @@ Avec ces cartes, une seule analyse suffit rarement à identifier la bonne règle
 
 ## Interface et Expérience Utilisateur
 
-- **Sélection** : 3 panneaux (Saphir, Topaze, Améthyste), chacun avec 5 boutons-poussoirs (1-5). Un seul bouton actif par couleur.
-- **Lancer l’Analyse** : Grand levier animé, effet d’étincelles et son lourd lors de l’action.
-- **Fin de Manche** : Bouton-poussoir animé avec retour sonore et lumineux.
-- **Affichage des résultats** : LED/tube à côté de chaque carte, s’allume en vert (✓) ou rouge (✗) après test. Résultats animés façon tube Nixie.
-- **Journal de bord** : Effet machine à écrire pour chaque nouvelle entrée.
-- **Compteur de manche** : Compteur mécanique à rouleaux animé et sonore.
+- **Sélection** : 3 panneaux (Saphir ▲, Topaze ■, Améthyste ●), chacun avec 5 boutons (1-5) et une marque ✗ pour écarter un chiffre.
+- **Analyse** : la carte s'insère dans la machine, puis affiche ✓ ou ✗ avec un son et un éclair de lumière. Les sons sont synthétisés avec la Web Audio API et se coupent dans l'en-tête.
+- **Petits écrans** : la combinaison, la manche et les analyses restent en haut, les actions en bas. Les cartes et le journal s'affichent à tour de rôle.
+- **Accessibilité** : tout se joue au clavier, les couleurs ont un symbole, et les animations suivent `prefers-reduced-motion`.
+- **Sauvegarde** : la partie reprend après un rechargement. Les données restent dans le `localStorage` du navigateur.
+- **Hors ligne** : l'application est une PWA et n'utilise aucune ressource externe.
 
-### Feedback Visuel Instantané
-Lorsqu’un bouton-poussoir est pressé, une micro-animation se déclenche : le bouton s'enfonce avec une lueur interne, et des étincelles discrètes jaillissent sur les côtés. Le panneau de contrôle subit une légère secousse pour simuler l'impact mécanique.
+## Défi du jour, partage et statistiques
 
-### Effets de Lumière Dynamiques
-L'interface est éclairée par des sources de lumière virtuelles qui créent des reflets réalistes sur les surfaces métalliques (laiton, cuivre) et des ombres portées. L'activation d'un levier ou l'affichage d'un résultat projette une lueur intense et brève sur les éléments environnants.
-
-## Génération Procédurale et Direction Artistique
-
-- **Bordures** : Ornement victorien industriel généré dynamiquement, engrenages animés dans les coins.
-- **Arrière-plan** : Shaders/textures procédurales (bois poli, métal usé), particules de vapeur.
-- **Éléments interactifs** : Boutons et leviers animés, sons mécaniques lourds, effets de lumière.
-
-### Librairies recommandées
-- **Graphique** : Three.js, Babylon.js, ou un moteur de jeu comme Godot/Unity.
-- **Audio** : Web Audio API, Howler.js, ou FMOD.
+- **Défi du jour** : le même casse-tête pour tous, selon la date locale. Il est facile le lundi, moyen mardi et mercredi, difficile jeudi et vendredi, expert la fin de semaine. Il est calculé dans le navigateur à partir de la date (voir [l'ADR-003](docs/adr/0003-daily-challenge-and-local-data.md)).
+- **Partage** : « Copier le lien » donne une adresse `?code=…` qui ouvre le même casse-tête. « Copier le résultat » résume la partie sans révéler la solution.
+- **Score** : le nombre d'analyses est comparé à celui du joueur simulé qui sert à mesurer la difficulté.
+- **Statistiques** : victoires, série, moyenne et meilleur nombre d'analyses par niveau. Chaque casse-tête compte une seule fois. Une partie abandonnée compte comme une défaite.
 
 ## Succès et Fin de Partie
 - **Victoire** : Le joueur trouve la combinaison.
 - **Surcharge** : Échec après la dernière manche.
-- **Abandon** : L'arrêt d'urgence met fin à la partie et révèle la Combinaison Maîtresse ainsi que les règles secrètes (✓) de chaque carte.
+- **Abandon** : L'arrêt d'urgence met fin à la partie, après confirmation, et révèle la Combinaison Maîtresse ainsi que les règles secrètes (✓) de chaque carte.
