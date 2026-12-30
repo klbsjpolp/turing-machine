@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { getDailyKey } from '../daily';
 import { abandonGame, performTest, submitSolution } from '../gameLogic';
 import { initializeGameFromSerialization } from '../initializeGameFromSerialization';
-import { extractCode, getResultText, getShareUrl } from '../share';
-import { addResult, GameResult, getLevelStats, getStreaks } from '../stats';
+import { extractCode, getGameUrl, getResultText, getShareUrl } from '../share';
+import { addResult, GameResult, getLevelStats, getStreaks, loadResults } from '../stats';
 
 const CODE = 'm9W9Ho_n_6TCSg'; // Solution 5-1-4
 const playing = initializeGameFromSerialization(CODE);
@@ -16,6 +17,16 @@ describe('statistics', () => {
     const results = addResult([], won);
     expect(results).toMatchObject([{ code: CODE, won: true, analyses: 1 }]);
     expect(addResult(results, abandonGame(playing))).toBe(results);
+  });
+
+  it('keeps the date of a daily challenge', () => {
+    expect(addResult([], { ...won, daily: '2027-01-04' })[0].daily).toBe('2027-01-04');
+  });
+
+  it('ignores damaged results', () => {
+    localStorage.setItem('turing-machine:results', JSON.stringify([null, 3, { code: 'x' }, result(true)]));
+    expect(loadResults()).toEqual([result(true)]);
+    localStorage.clear();
   });
 
   it('measures analyses over won games', () => {
@@ -42,9 +53,13 @@ describe('sharing', () => {
     expect(text).not.toContain('5-1-4');
   });
 
+  it('links a past daily puzzle by its code', () => {
+    expect(getGameUrl({ ...won, daily: '2020-01-04' })).toBe(getShareUrl(CODE));
+  });
+
   it('does not link a daily result to the ordinary puzzle', () => {
-    const text = getResultText({ ...won, daily: '2027-01-04' });
-    expect(text).toContain('défi du 4 janvier');
+    const text = getResultText({ ...won, daily: getDailyKey() });
+    expect(text).toContain('défi du ');
     expect(text).not.toContain(CODE);
   });
 });

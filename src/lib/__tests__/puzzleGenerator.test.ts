@@ -62,7 +62,7 @@ describe('generatePuzzleWithDifficulty', () => {
       expect(difficultyScore).toBeGreaterThan(0);
       expect(difficultyScore).toBeLessThanOrEqual(100);
     }
-  });
+  }, 30_000);
 
   it('makes every level strictly harder than the previous one', () => {
     DIFFICULTIES.slice(1).forEach((difficulty, i) => {

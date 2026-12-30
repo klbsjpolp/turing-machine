@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useToday } from '@/hooks/useToday';
 import { CalendarDays } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -16,22 +17,24 @@ interface NewGameDialogProps {
   onOpenChange: (open: boolean) => void;
   /** Code of the link that opened the app, if any. */
   initialCode: string;
-  gameInProgress: boolean;
+  /** The game that a new one would replace. */
+  currentGame: GameState | null;
   results: GameResult[];
   onStart: (game: GameState) => void;
 }
 
 const levels = Object.entries(difficultyNames) as [Difficulty, string][];
 
-export function NewGameDialog({ open, onOpenChange, initialCode, gameInProgress, results, onStart }: NewGameDialogProps) {
+export function NewGameDialog({ open, onOpenChange, initialCode, currentGame, results, onStart }: NewGameDialogProps) {
   const [difficulty, setDifficulty] = useState<Difficulty>('expert');
   const [code, setCode] = useState(initialCode);
   const [error, setError] = useState<string | null>(null);
 
-  const today = getDailyKey();
+  const today = useToday();
   const dailyResult = results.find(result => result.daily === today);
 
   const start = (create: () => GameState, errorMessage: string) => {
+    if (!open) return; // A second click or Enter while the dialog fades out
     let game: GameState;
     try {
       game = create();
@@ -45,6 +48,14 @@ export function NewGameDialog({ open, onOpenChange, initialCode, gameInProgress,
     onStart(game);
   };
 
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) {
+      setCode('');
+      setError(null);
+    }
+    onOpenChange(nextOpen);
+  };
+
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     if (code.trim()) {
@@ -55,11 +66,11 @@ export function NewGameDialog({ open, onOpenChange, initialCode, gameInProgress,
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
         <DialogTitle className="paper-panel-title">Nouveau casse-tête</DialogTitle>
-        <DialogDescription className={gameInProgress ? undefined : 'sr-only'}>
-          {gameInProgress
+        <DialogDescription className={currentGame ? undefined : 'sr-only'}>
+          {currentGame
             ? 'Commencer un casse-tête abandonne la partie en cours.'
             : 'Choisissez le défi du jour, un niveau ou un code.'}
         </DialogDescription>
@@ -69,10 +80,10 @@ export function NewGameDialog({ open, onOpenChange, initialCode, gameInProgress,
             variant="ink"
             size="ink"
             className="w-full"
-            onClick={() => start(() => createDailyGame(today), 'Aucun casse-tête trouvé. Réessayez.')}
+            onClick={() => start(() => createDailyGame(getDailyKey()), 'Aucun casse-tête trouvé. Réessayez.')}
           >
             <CalendarDays aria-hidden />
-            Défi du jour · {difficultyNames[getDailyDifficulty(today)]}
+            {currentGame?.daily === today ? 'Reprendre le défi du jour' : 'Défi du jour'} · {difficultyNames[getDailyDifficulty(today)]}
           </Button>
           {dailyResult && (
             <p className="text-sm mt-2">
@@ -89,7 +100,12 @@ export function NewGameDialog({ open, onOpenChange, initialCode, gameInProgress,
               type="single"
               aria-labelledby="difficulty-label"
               value={difficulty}
-              onValueChange={value => value && setDifficulty(value as Difficulty)}
+              onValueChange={value => {
+                if (!value) return;
+                setDifficulty(value as Difficulty);
+                setCode(''); // Otherwise the code would win over the level just chosen
+                setError(null);
+              }}
               className="grid grid-cols-2 sm:grid-cols-4 gap-2"
             >
               {levels.map(([level, name]) => (

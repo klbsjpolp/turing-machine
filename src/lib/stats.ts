@@ -1,4 +1,4 @@
-import { countAnalyses } from './gameLogic';
+import { countAnalyses, difficultyNames } from './gameLogic';
 import { Difficulty, GameState } from './gameTypes';
 import { readStorage, writeStorage } from './storage';
 
@@ -21,9 +21,13 @@ export interface LevelStats {
   bestAnalyses: number | null;
 }
 
+const isResult = (value: GameResult | null): value is GameResult =>
+  typeof value?.code === 'string' && value.difficulty in difficultyNames
+  && typeof value.won === 'boolean' && typeof value.analyses === 'number';
+
 export function loadResults(): GameResult[] {
   const results = readStorage(KEY);
-  return Array.isArray(results) ? results : [];
+  return Array.isArray(results) ? results.filter(isResult) : [];
 }
 
 /**

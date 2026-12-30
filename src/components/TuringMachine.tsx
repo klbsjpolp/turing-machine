@@ -29,8 +29,6 @@ export const TuringMachine: React.FC = () => {
   // On small screens, the cards and the log take turns
   const [view, setView] = useState<'cards' | 'log'>('cards');
 
-  useEffect(removeCodeFromUrl, []);
-
   const toggleDialog = (dialog: OpenDialog) => (open: boolean) => setOpenDialog(open ? dialog : null);
   const isPlaying = game?.gameStatus === 'playing';
 
@@ -39,7 +37,14 @@ export const TuringMachine: React.FC = () => {
     if (!isPlaying) window.scrollTo({ top: 0 });
   }, [isPlaying]);
 
+  // Not on load: an app update can reload the page while the dialog still offers the code
+  const handleNewGameOpenChange = (open: boolean) => {
+    if (!open) removeCodeFromUrl();
+    setOpenDialog(open ? 'newGame' : null);
+  };
+
   const handleStart = (newGame: GameState) => {
+    removeCodeFromUrl();
     start(newGame);
     setView('cards');
     setOpenDialog(null);
@@ -53,9 +58,9 @@ export const TuringMachine: React.FC = () => {
 
       <NewGameDialog
         open={openDialog === 'newGame'}
-        onOpenChange={toggleDialog('newGame')}
+        onOpenChange={handleNewGameOpenChange}
         initialCode={linkCode}
-        gameInProgress={isPlaying}
+        currentGame={isPlaying ? game : null}
         results={results}
         onStart={handleStart}
       />
@@ -78,7 +83,7 @@ export const TuringMachine: React.FC = () => {
         <div className="rivet max-lg:hidden bottom-2 left-2"></div>
         <div className="rivet max-lg:hidden bottom-2 right-2"></div>
 
-        <main className="relative z-10 mx-auto max-w-[1600px]">
+        <main tabIndex={-1} className="focus-visible:outline-none relative z-10 mx-auto max-w-[1600px]">
           <GameHeader onNewGame={() => setOpenDialog('newGame')} onShowStats={() => setOpenDialog('stats')} />
           <p className="sr-only" role="status">{announcement}</p>
 

@@ -1,4 +1,4 @@
-import { formatDailyDate } from './daily';
+import { formatDailyDate, getDailyKey } from './daily';
 import { countAnalyses, difficultyNames } from './gameLogic';
 import { GameState } from './gameTypes';
 
@@ -10,6 +10,14 @@ export function getShareUrl(code: string): string {
   const url = getAppUrl();
   url.searchParams.set(PARAM, code);
   return url.href;
+}
+
+/**
+ * The link to send for a game. The code of today's challenge would open it as an ordinary
+ * puzzle, which then could not count as the challenge.
+ */
+export function getGameUrl(game: GameState): string {
+  return game.daily === getDailyKey() ? getAppUrl().href : getShareUrl(game.serialization);
 }
 
 /** Accepts a code or a whole share link. */
@@ -27,7 +35,7 @@ export function readCodeFromUrl(): string {
   return new URLSearchParams(window.location.search).get(PARAM) ?? '';
 }
 
-/** So that a reload resumes the game instead of offering the code again. */
+/** Once the code was used or refused, so that a reload resumes the game instead of offering it again. */
 export function removeCodeFromUrl(): void {
   const url = new URL(window.location.href);
   if (!url.searchParams.has(PARAM)) return;
@@ -44,7 +52,6 @@ export function getResultText(game: GameState): string {
     game.gameStatus === 'won'
       ? `✓ Résolu en ${analyses} ${analyses > 1 ? 'analyses' : 'analyse'} (machine : ${game.referenceAnalyses})`
       : `✗ Non résolu (machine : ${game.referenceAnalyses} analyses)`,
-    // The code of a daily puzzle would open it as an ordinary one
-    game.daily ? getAppUrl().href : getShareUrl(game.serialization),
+    getGameUrl(game),
   ].join('\n');
 }

@@ -2,7 +2,7 @@ import React from 'react';
 import { formatDailyDate } from '@/lib/daily';
 import { difficultyNames } from '@/lib/gameLogic';
 import { GameState } from '@/lib/gameTypes';
-import { getShareUrl } from '@/lib/share';
+import { getGameUrl } from '@/lib/share';
 import { CopyButton } from './CopyButton';
 import { SequenceDisplay } from './SequenceDisplay';
 
@@ -23,7 +23,7 @@ export const PuzzleInfo: React.FC<{ game: GameState }> = ({ game }) => (
       </div>
       <div className="truncate select-all" data-testid="puzzle-code">{game.serialization}</div>
     </div>
-    <CopyButton label="Copier le lien" getText={() => getShareUrl(game.serialization)} className="shrink-0" />
+    <CopyButton label="Copier le lien" getText={() => getGameUrl(game)} className="shrink-0" />
   </div>
 );
 

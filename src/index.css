@@ -178,6 +178,11 @@
     @apply bg-steampunk-coal text-foreground font-['IM_Fell_English'];
   }
 
+  /* Keeps focused elements out from under the status bar and the action bar */
+  html {
+    scroll-padding-block: 5rem;
+  }
+
   :focus-visible {
     outline: 3px solid var(--color-steampunk-saphir);
     outline-offset: 2px;
@@ -217,7 +222,7 @@
     }
   }
   .console-area {
-    @apply lg:[grid-area:console] 2xl:sticky 2xl:top-24;
+    @apply lg:[grid-area:console] 2xl:sticky 2xl:top-24 2xl:max-h-[calc(100dvh-7rem)] 2xl:overflow-y-auto;
   }
   .cards-area {
     @apply lg:[grid-area:cards];

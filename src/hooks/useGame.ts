@@ -24,7 +24,12 @@ export function useGame() {
   const flashTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => saveGame(game), [game]);
-  useEffect(() => saveResults(results), [results]);
+  // Another tab may finish a game too. The event only fires in the other tabs.
+  useEffect(() => {
+    const refresh = () => setResults(loadResults());
+    window.addEventListener('storage', refresh);
+    return () => window.removeEventListener('storage', refresh);
+  }, []);
   useEffect(() => () => {
     analysisTimers.current.forEach(clearTimeout);
     clearTimeout(flashTimer.current);
@@ -43,9 +48,19 @@ export function useGame() {
     setAnalyzingCardId(null);
   };
 
-  const recordResult = (finished: GameState) => setResults(previous => addResult(previous, finished));
+  const recordResult = (finished: GameState) => {
+    const stored = loadResults(); // Empty when storage is blocked: then keep those of this session
+    const updated = addResult(stored.length > 0 ? stored : results, finished);
+    saveResults(updated);
+    setResults(updated);
+  };
 
   const start = (newGame: GameState) => {
+    if (game?.gameStatus === 'playing' && game.serialization === newGame.serialization) {
+      // The same puzzle: resume it, since starting over would count as a loss
+      if (newGame.daily && !game.daily) dispatch({ type: 'start', game: { ...game, daily: newGame.daily } });
+      return;
+    }
     if (game?.gameStatus === 'playing' && game.testHistory.length > 0) recordResult(abandonGame(game));
     cancelAnalysis();
     clearTimeout(flashTimer.current);

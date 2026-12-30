@@ -252,11 +252,91 @@ describe('TuringMachine card analysis', () => {
   it('offers the code of a share link without dropping the game in progress', () => {
     window.history.replaceState(null, '', '/?code=m9W9Ho_n_6TCSg');
     remount();
-    expect(window.location.search).toBe('');
     expect(document.querySelector('input')!.value).toBe('m9W9Ho_n_6TCSg');
     expect(document.body.textContent).toContain('abandonne la partie en cours');
 
     click(button('Commencer'));
     expect(container.querySelector('[data-testid="puzzle-code"]')!.textContent).toBe('m9W9Ho_n_6TCSg');
+    expect(window.location.search).toBe('');
+  });
+
+  const storedResults = () => JSON.parse(localStorage.getItem('turing-machine:results') ?? '[]');
+  const proposeAs = () => { click(button('Proposer la solution')); click(button('Valider')); };
+
+  it('keeps the code of a link until it is used or refused, and then forgets it', () => {
+    window.history.replaceState(null, '', '/?code=m9W9Ho_n_6TCSg');
+    remount();
+    remount(); // As when an update reloads the page
+    expect(document.querySelector('input')!.value).toBe('m9W9Ho_n_6TCSg');
+
+    click(button('Fermer'));
+    expect(window.location.search).toBe('');
+    newGameDialog();
+    expect(document.querySelector('input')!.value).toBe('');
+  });
+
+  it('resumes the puzzle in progress when it is started again', () => {
+    startFixture();
+    click(cards()[0]);
+    advance(2000);
+    startFixture();
+    expect(usedCards()).toHaveLength(1);
+    expect(storedResults()).toEqual([]);
+  });
+
+  it('does not carry an analysis over when a game replaces another', () => {
+    click(cards()[0]);
+    startFixture();
+    advance(2000);
+    expect(usedCards()).toHaveLength(0);
+  });
+
+  it('records a loss by running out of rounds', () => {
+    startFixture();
+    for (let round = 0; round < 5; round++) {
+      click(cards()[0]);
+      advance(2000);
+      click(button('Terminer la manche'));
+    }
+    expect(container.textContent).toContain('SURCHARGE');
+    expect(storedResults()).toMatchObject([{ won: false, analyses: 5 }]);
+  });
+
+  it('records a loss by wrong proposals', () => {
+    startFixture();
+    proposeAs(); proposeAs(); proposeAs();
+    expect(storedResults()).toMatchObject([{ won: false, analyses: 0 }]);
+  });
+
+  it('keeps the results that another tab recorded meanwhile', () => {
+    startFixture();
+    localStorage.setItem('turing-machine:results', JSON.stringify([{ code: 'other', difficulty: 'easy', won: true, analyses: 2 }]));
+    abandon();
+    expect(storedResults()).toMatchObject([{ code: 'other' }, { code: 'm9W9Ho_n_6TCSg' }]);
+  });
+
+  it('announces what the card shows, and compares the score with the machine', () => {
+    startFixture();
+    click(cards()[0]);
+    advance(2000);
+    const passed = cards()[0].querySelector('[aria-label="Bonne règle respectée"]') !== null;
+    expect(container.querySelector('[role="status"]')!.textContent)
+      .toContain(passed ? 'la combinaison respecte' : 'la combinaison ne respecte pas');
+
+    click(button('Proposer la solution'));
+    const digits = button('Valider').closest('[role="dialog"]')!.querySelectorAll('.digit-selector');
+    click(digits[4]);
+    click(digits[13]);
+    click(button('Valider'));
+    expect(container.querySelector('[data-testid="score"]')!.textContent).toContain('Vous faites mieux!');
+  });
+
+  it('starts the challenge of the new day when the page stayed open overnight', () => {
+    vi.setSystemTime(new Date(2027, 0, 4, 23, 58));
+    remount();
+    newGameDialog();
+    vi.setSystemTime(new Date(2027, 0, 5, 0, 8));
+    click(button('Défi du jour · Facile'));
+    expect(container.textContent).toContain('Défi du 5 janvier');
   });
 });

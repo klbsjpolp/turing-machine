@@ -82,6 +82,29 @@ test('can be played with the keyboard', async ({ page }) => {
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Proposer la solution' })).toBeFocused();
+
+  await page.getByRole('button', { name: 'Statistiques' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Statistiques' })).toBeFocused();
+
+  await page.getByRole('button', { name: "Arrêt d'urgence" }).focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Révéler la solution' }).press('Enter');
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: "ARRÊT D'URGENCE" })).toBeFocused();
+});
+
+test('starts the shared puzzle even when Enter is pressed twice', async ({ page }) => {
+  await page.goto(`?code=${CODE}`);
+  await page.getByRole('button', { name: 'Commencer' }).focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByTestId('puzzle-code')).toHaveText(CODE);
+  await expect(page.locator('main')).toBeFocused();
 });
 
 test('has no accessibility violation on any screen', async ({ page }) => {

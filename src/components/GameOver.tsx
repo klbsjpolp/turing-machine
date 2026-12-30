@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { countAnalyses } from '@/lib/gameLogic';
 import { GameState } from '@/lib/gameTypes';
@@ -34,10 +34,14 @@ function describeScore(game: GameState): string {
 export const GameOver: React.FC<GameOverProps> = ({ game, onNewGame }) => {
   const { title, color, text } = endings[game.gameStatus as keyof typeof endings];
 
+  // The buttons of the game are gone, and with them the keyboard focus
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
+
   return (
     <div className="space-y-4 lg:space-y-8">
       <div className="text-center paper-panel" role="status">
-        <h2 className={`text-3xl font-bold mb-2 ${color}`}>{title}</h2>
+        <h2 ref={heading} tabIndex={-1} className={`focus-visible:outline-none text-3xl font-bold mb-2 ${color}`}>{title}</h2>
         <p className="text-lg">{text}</p>
         <div className="my-4 inline-block bg-black/5 p-4 rounded-lg border border-amber-900/30">
           <p>Combinaison maîtresse:</p>
