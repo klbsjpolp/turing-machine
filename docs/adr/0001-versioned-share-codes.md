@@ -1,6 +1,6 @@
 # ADR-001: Versioned share codes that include difficulty
 
-**Status:** Accepted
+**Status:** Accepted, extended by [ADR-002](0002-multi-rule-cards-and-measured-difficulty.md) (v3 format)
 **Date:** 2026-12-30
 **Deciders:** Repo owner
 

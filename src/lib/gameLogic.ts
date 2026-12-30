@@ -1,5 +1,6 @@
-import { GameState, Combination, TestSchema, TestResult, Difficulty } from './gameTypes';
-import {difficultyRanges, generatePuzzleWithDifficulty, validateCriteria} from './criteriaLogic';
+import { GameState, Combination, TestSchema, TestResult, Difficulty, RuleLetter } from './gameTypes';
+import { validateCriteria } from './criteriaLogic';
+import { difficultyRanges, generatePuzzleWithDifficulty } from './puzzleGenerator';
 import { serializePuzzle } from './shareCode';
 
 export function initializeGame(difficulty: Difficulty): GameState {
@@ -25,6 +26,7 @@ export function initializeGame(difficulty: Difficulty): GameState {
       topaze: new Set(),
       amethyst: new Set()
     },
+    eliminatedRules: new Set(),
     serialization: serializePuzzle(solution, cards, difficulty)
   };
 }
@@ -135,4 +137,13 @@ export function abandonGame(gameState: GameState): GameState {
     ...gameState,
     gameStatus: 'abandoned'
   };
+}
+
+/** Crosses out a rule in the player's notes, or restores it. */
+export function toggleEliminatedRule(gameState: GameState, cardId: string, rule: RuleLetter): GameState {
+  const eliminatedRules = new Set(gameState.eliminatedRules);
+  if (!eliminatedRules.delete(`${cardId}:${rule}`)) {
+    eliminatedRules.add(`${cardId}:${rule}`);
+  }
+  return { ...gameState, eliminatedRules };
 }

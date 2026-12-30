@@ -1,4 +1,4 @@
-import {Combination, CriteriaCard, Difficulty, Digit} from './gameTypes';
+import {Combination, CriteriaCard, Digit, RuleLetter, RuleLetters} from './gameTypes';
 
 // --- Helpers --- //
 
@@ -31,9 +31,21 @@ interface CombinationFacts extends Combination {
   max: number;
 }
 
-/** A card's text together with its logic. Rule B is always the opposite of rule A. */
-interface CardDefinition extends CardInfo {
-  matchesRuleA: (facts: CombinationFacts) => boolean;
+interface Rule {
+  text: string;
+  matches: (facts: CombinationFacts) => boolean;
+}
+
+/** A card's text together with its logic. Exactly one of its rules is the secret one. */
+interface CardDefinition extends Omit<CardInfo, 'rules'> {
+  rules: Rule[];
+}
+
+/** A card with two opposite rules: rule B is true whenever rule A is false. */
+interface TwoRuleDefinition extends Omit<CardInfo, 'rules'> {
+  ruleA: string;
+  ruleB: string;
+  matchesRuleA: Rule['matches'];
 }
 
 function getFacts(combination: Combination): CombinationFacts {
@@ -52,14 +64,17 @@ function getFacts(combination: Combination): CombinationFacts {
 
 // --- Validation Logic --- //
 
-export function validateCriteria(combination: Combination, card: CriteriaCard): boolean {
-  const matchesRuleA = RuleAById.get(card.id);
-  if (!matchesRuleA) {
-    throw new Error(`Unknown card ID: ${card.id}`);
+/** Whether a combination satisfies one of a card's rules, secret or not. */
+export function matchesRule(combination: Combination, cardId: string, rule: RuleLetter): boolean {
+  const definition = DefinitionById.get(cardId)?.rules[RuleLetters.indexOf(rule)];
+  if (!definition) {
+    throw new Error(`Unknown card ID or rule: ${cardId}:${rule}`);
   }
+  return definition.matches(getFacts(combination));
+}
 
-  const ruleAResult = matchesRuleA(getFacts(combination));
-  return card.successRule === 'A' ? ruleAResult : !ruleAResult;
+export function validateCriteria(combination: Combination, card: CriteriaCard): boolean {
+  return matchesRule(combination, card.id, card.successRule);
 }
 
 // --- Card Generation --- //
@@ -76,8 +91,8 @@ export const AllCombinations: readonly Combination[] = Object.freeze((() => {
   return combinations;
 })())
 
-const CardDefinitions: readonly CardDefinition[] = Object.freeze((() => {
-  const allCards: CardDefinition[] = [];
+const TwoRuleDefinitions: readonly TwoRuleDefinition[] = Object.freeze((() => {
+  const allCards: TwoRuleDefinition[] = [];
 
   // Category A: Value Conditions (24 cards)
   colors.forEach(c => {
@@ -148,405 +163,112 @@ const CardDefinitions: readonly CardDefinition[] = Object.freeze((() => {
   return allCards;
 })())
 
-const RuleAById = new Map(CardDefinitions.map(card => [card.id, card.matchesRuleA]));
+const colorRules = (text: (name: string) => string, matches: (value: number, facts: CombinationFacts) => boolean): Rule[] =>
+  colors.map(c => ({ text: text(c.name), matches: v => matches(v[c.key], v) }));
 
-export const AllPossibleCards: readonly CardInfo[] = Object.freeze(
-  CardDefinitions.map(({ matchesRuleA: _, ...info }) => info)
-);
+const comparisonRules = (left: string, right: string, difference: (facts: CombinationFacts) => number): Rule[] => [
+  { text: `${left} < ${right}`, matches: v => difference(v) < 0 },
+  { text: `${left} = ${right}`, matches: v => difference(v) === 0 },
+  { text: `${left} > ${right}`, matches: v => difference(v) > 0 },
+];
 
-/**
- * Generates a set of criteria cards that guarantees a single unique solution.
- * This is the main function to call to create a new puzzle.
- */
-export function generateUniqueSolutionSet(): { cards: CriteriaCard[]; solution: Combination; difficultyScore: number, attempts: number } {
-  const allCombinations = AllCombinations;
-  let attempts = 0;
-
-  while (attempts < 1000) {
-    attempts++;
-    const targetSolution = allCombinations[Math.floor(Math.random() * allCombinations.length)];
-    const shuffledPossibleCards = [...AllPossibleCards].sort(() => Math.random() - 0.5);
-
-    const currentCards: CriteriaCard[] = [];
-    const usedCardFamilies = new Set<string>();
-    let remainingCombinations = [...allCombinations];
-
-    // Try to build a set of 5 cards
-    for (const cardDef of shuffledPossibleCards) {
-      if (currentCards.length >= 5) break;
-
-      const family = cardDef.family;
-      if (usedCardFamilies.has(family)) {
-        continue;
-      }
-
-      const rule = Math.random() > 0.5 ? 'A' : 'B';
-      const potentialCard: CriteriaCard = { ...cardDef, successRule: rule, testResult: null };
-
-      if (!validateCriteria(targetSolution, potentialCard)) {
-        potentialCard.successRule = rule === 'A' ? 'B' : 'A';
-        if (!validateCriteria(targetSolution, potentialCard)) {
-          continue; // This card is not valid for the solution
-        }
-      }
-
-      // Check if adding the card is useful (doesn't eliminate all solutions)
-      const nextRemaining = remainingCombinations.filter(combo => validateCriteria(combo, potentialCard));
-      if (nextRemaining.length === 0) {
-        continue;
-      }
-
-      currentCards.push(potentialCard);
-      usedCardFamilies.add(family);
-      remainingCombinations = nextRemaining;
-    }
-
-    // After gathering 5 cards (or as many as possible), check for unique solution
-    if (currentCards.length === 5 && remainingCombinations.length === 1) {
-      if (
-        remainingCombinations[0].saphir === targetSolution.saphir &&
-        remainingCombinations[0].topaze === targetSolution.topaze &&
-        remainingCombinations[0].amethyst === targetSolution.amethyst
-      ) {
-        const difficultyScore = calculatePuzzleComplexity(currentCards);
-        return { cards: currentCards, solution: targetSolution, difficultyScore, attempts };
-      }
-    }
-  }
-
-  console.error("Failed to generate a unique solution set with 5 cards. Falling back to a failsafe puzzle.");
-  const failsafeCards = generateFailsafeSet();
-  const failsafeSolution: Combination = { saphir: 1, topaze: 2, amethyst: 3 };
-  const difficultyScore = calculatePuzzleComplexity(failsafeCards);
-  return {
-    cards: failsafeCards,
-    solution: failsafeSolution,
-    difficultyScore,
-    attempts
-  };
-}
-
-function generateFailsafeSet(): CriteriaCard[] {
-  return [
-    { id: 'A_equality_saphir_1', name: 'Saphir est 1', ruleA: 'Saphir = 1', ruleB: 'Saphir ≠ 1', category: 'single', successRule: 'A', testResult: null, family: 'A_equality_saphir_1' },
-    { id: 'A_equality_topaze_3', name: 'Topaze est 3', ruleA: 'Topaze = 3', ruleB: 'Topaze ≠ 3', category: 'single', successRule: 'B', testResult: null, family: 'A_equality_topaze_3' },
-    { id: 'D_at_least_one_2', name: 'Présence de 2', ruleA: 'Au moins un 2', ruleB: 'Aucun 2', category: 'composite', successRule: 'A', testResult: null, family: 'D_at_least_one_2' },
-    { id: 'C_strictly_increasing', name: 'Ordre Croissant', ruleA: 'S < T < A', ruleB: 'Non croissant', category: 'global', successRule: 'A', testResult: null, family: 'C_strictly_increasing' },
-    { id: 'C_all_lt4', name: 'Tous Petits', ruleA: 'Tous les chiffres < 4', ruleB: 'Au moins un chiffre ≥ 4', category: 'global', successRule: 'A', testResult: null, family: 'C_all_lt4' },
-  ];
-}
+const countRules = (texts: string[], count: (facts: CombinationFacts) => number): Rule[] =>
+  texts.map((text, expected) => ({ text, matches: v => count(v) === expected }));
 
 /**
- * Calculates the information value of a card based on how many solutions it eliminates
+ * Cards with 3 to 6 rules. Unlike a two-rule card, a single test rarely identifies
+ * the secret rule: several rules can agree on the tested combination.
  */
-function calculateCardInformationValue(card: CriteriaCard, remainingCombinations: Combination[]): number {
-  const satisfying = remainingCombinations.filter(combo => validateCriteria(combo, card));
-  const notSatisfying = remainingCombinations.length - satisfying.length;
+const MultiRuleDefinitions: readonly CardDefinition[] = Object.freeze((() => {
+  const cards: CardDefinition[] = [];
+  const add = (id: string, name: string, family: string, rules: Rule[]) =>
+    cards.push({ id, name, category: 'multiple', family, rules });
 
-  // Information value is higher when the card splits the solution space more evenly
-  // This is based on information theory - maximum information when split is 50/50
-  return Math.min(satisfying.length, notSatisfying) / remainingCombinations.length;
-}
-
-/**
- * Checks if a difficulty score is within the expected range for a given difficulty level
- */
-export const difficultyRanges = {
-  easy: { 
-    maxRounds: 6, 
-    maxTestsPerRound: 4, 
-    cardCount: { min: 4, max: 5 }, 
-    maxAttempts: 5000, 
-    allowedCategories: ['single'], 
-    requiredCategories: [], 
-    minCompositeCards: 0,
-    allowSimilarFamilies: true,
-    preferHighInfo: true,
-    allowLowInfo: false
-  },
-  medium: { 
-    maxRounds: 7, 
-    maxTestsPerRound: 3, 
-    cardCount: { min: 5, max: 6 }, 
-    maxAttempts: 5000, 
-    allowedCategories: ['single', 'comparison'], 
-    requiredCategories: [], 
-    minCompositeCards: 0,
-    allowSimilarFamilies: false,
-    preferHighInfo: false,
-    allowLowInfo: false
-  },
-  hard: { 
-    maxRounds: 7, 
-    maxTestsPerRound: 2, 
-    cardCount: { min: 6, max: 7 }, 
-    maxAttempts: 5000, 
-    allowedCategories: ['single', 'comparison', 'global', 'composite'], 
-    requiredCategories: ['single', 'comparison'], 
-    minCompositeCards: 0,
-    allowSimilarFamilies: false,
-    preferHighInfo: false,
-    allowLowInfo: true
-  },
-  expert: { 
-    maxRounds: 6, 
-    maxTestsPerRound: 2, 
-    cardCount: { min: 7, max: 8 }, 
-    maxAttempts: 5000, 
-    allowedCategories: ['single', 'comparison', 'global', 'composite'], 
-    requiredCategories: ['single', 'comparison', 'global'], 
-    minCompositeCards: 2,
-    allowSimilarFamilies: false,
-    preferHighInfo: false,
-    allowLowInfo: true
-  }
-};
-
-// Note: Difficulty is now determined by constraint-based generation, not scoring
-// This function is kept for backward compatibility but should not be used in new system
-export function getDifficultyForScore(score: number): Difficulty {
-  // Legacy function - new system uses constraint-based difficulty
-  if (score < 50) return 'easy';
-  if (score < 65) return 'medium';
-  if (score < 80) return 'hard';
-  return 'expert';
-}
-
-/**
- * Calculates the overall complexity score of a puzzle with difficulty-specific ranges
- */
-export function calculatePuzzleComplexity(cards: CriteriaCard[]): number {
-  // Handle edge case of no cards
-  if (cards.length === 0) {
-    return 0;
-  }
-
-  const allCombinations = AllCombinations;
-  let baseComplexityScore = 0;
-
-  // 1. Balanced category weights - different types of criteria have different base complexity
-  const categoryWeights = {
-    'single': 4,      // Increased from 2 to allow higher scores
-    'comparison': 6,  // Increased from 3
-    'global': 8,      // Increased from 4
-    'composite': 10   // Increased from 5
-  };
-
-  // 2. Information distribution analysis with moderate bonuses
-  let totalInfoValue = 0;
-  let remainingCombinations = [...allCombinations];
-  let informationReductionScore = 0;
-
-  cards.forEach((card) => {
-    const infoValue = calculateCardInformationValue(card, remainingCombinations);
-    totalInfoValue += infoValue;
-
-    // Base score from category and information value
-    const cardScore = categoryWeights[card.category] * (0.4 + infoValue);
-    baseComplexityScore += cardScore;
-
-    // Track solution space reduction for additional scoring
-    const prevCount = remainingCombinations.length;
-    remainingCombinations = remainingCombinations.filter(combo => validateCriteria(combo, card));
-    const reductionRatio = prevCount > 0 ? (prevCount - remainingCombinations.length) / prevCount : 0;
-    informationReductionScore += reductionRatio * 4; // Moderate bonus for effective filtering
+  // Comparisons with three outcomes
+  [3, 4].forEach(n => colors.forEach(c => {
+    add(`M_value_${c.id}_vs${n}`, `${c.name} par rapport à ${n}`, `M_value_${c.id}`, comparisonRules(c.name, `${n}`, v => v[c.key] - n));
+  }));
+  colorPairs.forEach(({ c1, c2 }) => {
+    add(`M_compare_${c1.id}_${c2.id}`, `${c1.name} par rapport à ${c2.name}`, 'M_compare', comparisonRules(c1.name, c2.name, v => v[c1.key] - v[c2.key]));
+  });
+  [8, 10].forEach(n => {
+    add(`M_sum_vs${n}`, `Somme par rapport à ${n}`, 'M_sum', comparisonRules('Somme', `${n}`, v => v.sum - n));
   });
 
-  // 3. Moderate balance bonus - rewards consistent information distribution
-  const avgInfoValue = totalInfoValue / cards.length;
-  const infoVariance = cards.reduce((variance, card) => {
-    const infoValue = calculateCardInformationValue(card, [...allCombinations]);
-    return variance + Math.pow(infoValue - avgInfoValue, 2);
-  }, 0) / cards.length;
-  const balanceBonus = 1 + (0.3 - Math.min(infoVariance, 0.3)) * 0.8; // 1.0 to 1.24 range
+  // Counts
+  add('M_count_even', 'Nombre de chiffres pairs', 'M_count_even',
+    countRules(['Aucun chiffre PAIR', 'Un seul chiffre PAIR', 'Deux chiffres PAIRS', 'Trois chiffres PAIRS'], v => v.pairCount));
+  [1, 3, 4].forEach(n => {
+    add(`M_count_${n}`, `Nombre de ${n}`, 'M_count_digit',
+      countRules([`Aucun ${n}`, `Un seul ${n}`, `Deux ${n}`], v => v.values.filter(value => value === n).length));
+  });
+  add('M_repeats', 'Répétitions', 'M_repeats', [
+    { text: 'Trois chiffres identiques', matches: v => v.uniqueCount === 1 },
+    { text: 'Exactement deux chiffres identiques', matches: v => v.uniqueCount === 2 },
+    { text: 'Aucune répétition', matches: v => v.uniqueCount === 3 },
+  ]);
+  add('M_order', 'Ordre des chiffres', 'M_order', [
+    { text: 'Saphir < Topaze < Améthyste', matches: v => v.saphir < v.topaze && v.topaze < v.amethyst },
+    { text: 'Saphir > Topaze > Améthyste', matches: v => v.saphir > v.topaze && v.topaze > v.amethyst },
+    { text: 'Ni croissant ni décroissant', matches: v => !(v.saphir < v.topaze && v.topaze < v.amethyst) && !(v.saphir > v.topaze && v.topaze > v.amethyst) },
+  ]);
 
-  // 4. Family diversity bonus - moderate impact
-  const families = new Set(cards.map(card => card.family));
-  const diversityBonus = 1 + (families.size / cards.length) * 0.5; // 1.0 to 1.5 range
+  // One property, but of an unknown color
+  add('M_which_smallest', 'Le plus petit', 'M_extremum', colorRules(
+    name => `${name} est le plus petit, sans égalité`, (value, v) => value === v.min && v.middle > v.min));
+  add('M_which_largest', 'Le plus grand', 'M_extremum', colorRules(
+    name => `${name} est le plus grand, sans égalité`, (value, v) => value === v.max && v.middle < v.max));
+  add('M_which_extremum', 'Un extrême, égalité permise', 'M_extremum', [
+    ...colorRules(name => `${name} est le plus petit ou à égalité`, (value, v) => value === v.min),
+    ...colorRules(name => `${name} est le plus grand ou à égalité`, (value, v) => value === v.max),
+  ]);
+  add('M_which_parity', 'Parité d\'une couleur', 'M_which_parity', [
+    ...colorRules(name => `${name} est PAIR`, value => value % 2 === 0),
+    ...colorRules(name => `${name} est IMPAIR`, value => value % 2 !== 0),
+  ]);
+  [1, 3, 4].forEach(n => {
+    add(`M_which_eq${n}`, `Une couleur est ${n}`, 'M_which_equal', colorRules(name => `${name} = ${n}`, value => value === n));
+  });
+  [3, 4].forEach(n => {
+    add(`M_which_lt${n}`, `Une couleur est sous ${n}`, 'M_which_threshold', colorRules(name => `${name} < ${n}`, value => value < n));
+  });
+  [1, 3].forEach(n => {
+    add(`M_which_gt${n}`, `Une couleur dépasse ${n}`, 'M_which_threshold', colorRules(name => `${name} > ${n}`, value => value > n));
+  });
+  add('M_which_vs3', 'Une couleur par rapport à 3', 'M_which_threshold', [
+    ...colorRules(name => `${name} < 3`, value => value < 3),
+    ...colorRules(name => `${name} > 3`, value => value > 3),
+  ]);
 
-  // 5. Card interaction complexity - moderate bonus
-  let interactionBonus = 1;
-  const categoryDistribution = cards.reduce((dist, card) => {
-    dist[card.category] = (dist[card.category] || 0) + 1;
-    return dist;
-  }, {} as Record<string, number>);
+  // Relations between colors
+  add('M_which_compare_saphir', 'Saphir par rapport à une autre', 'M_which_compare', [
+    ...comparisonRules('Saphir', 'Topaze', v => v.saphir - v.topaze),
+    ...comparisonRules('Saphir', 'Améthyste', v => v.saphir - v.amethyst),
+  ]);
+  add('M_which_compare_topaze', 'Topaze par rapport à une autre', 'M_which_compare', [
+    ...comparisonRules('Topaze', 'Saphir', v => v.topaze - v.saphir),
+    ...comparisonRules('Topaze', 'Améthyste', v => v.topaze - v.amethyst),
+  ]);
+  [4, 6].forEach(n => {
+    add(`M_pair_sum_${n}`, `Deux couleurs totalisent ${n}`, 'M_pair_sum',
+      colorPairs.map(({ c1, c2 }) => ({ text: `${c1.name} + ${c2.name} = ${n}`, matches: v => v[c1.key] + v[c2.key] === n })));
+  });
+  add('M_sum_multiple', 'Diviseur de la somme', 'M_sum_multiple',
+    [3, 4, 5].map(n => ({ text: `Somme multiple de ${n}`, matches: v => v.sum % n === 0 })));
 
-  const categoryCount = Object.keys(categoryDistribution).length;
-  if (categoryCount >= 3) {
-    interactionBonus += 0.2; // Moderate bonus
-  }
-  if (categoryCount === 4) {
-    interactionBonus += 0.15; // Additional bonus for all categories
-  }
+  return cards;
+})());
 
-  // Final score calculation with balanced scaling
-  let finalScore = baseComplexityScore + informationReductionScore;
-  finalScore *= balanceBonus * diversityBonus * interactionBonus;
+const CardDefinitions: readonly CardDefinition[] = Object.freeze([
+  ...TwoRuleDefinitions.map(({ ruleA, ruleB, matchesRuleA, ...info }): CardDefinition => ({
+    ...info,
+    rules: [{ text: ruleA, matches: matchesRuleA }, { text: ruleB, matches: v => !matchesRuleA(v) }],
+  })),
+  ...MultiRuleDefinitions,
+]);
 
-  // Apply balanced scaling to distribute across 0-100 range
-  const maxExpectedScore = 90; // Reduced from 120 to increase scores
-  let scaledScore = (finalScore / maxExpectedScore) * 100;
+const DefinitionById = new Map(CardDefinitions.map(card => [card.id, card]));
 
-  // Apply gentle compression for very high scores to reduce perfect 100s
-  if (scaledScore > 95) {
-    // Apply mild compression for very high scores
-    const excess = scaledScore - 95;
-    scaledScore = 95 + (excess * 0.8); // Mild compression of top 5 points
-  }
-
-  finalScore = Math.min(scaledScore, 100);
-
-  return Math.round(finalScore * 100) / 100; // Round to 2 decimal places
-}
-
-/**
- * Generates a puzzle with specified difficulty level using constraint-based approach
- */
-export function generatePuzzleWithDifficulty(difficulty: Difficulty): { cards: CriteriaCard[]; solution: Combination; difficultyScore: number } {
-  const allCombinations = AllCombinations;
-  const settings = difficultyRanges[difficulty];
-  let attempts = 0;
-
-  while (attempts < settings.maxAttempts) {
-    attempts++;
-    const targetSolution = allCombinations[Math.floor(Math.random() * allCombinations.length)];
-
-    // Determine target card count within the range
-    const targetCardCount = Math.floor(Math.random() * (settings.cardCount.max - settings.cardCount.min + 1)) + settings.cardCount.min;
-
-    const currentCards: CriteriaCard[] = [];
-    const usedCardFamilies = new Set<string>();
-    const categoryCounts = new Map<string, number>();
-    let remainingCombinations = [...allCombinations];
-
-    // Filter cards by allowed categories
-    const allowedCards = AllPossibleCards.filter(card => settings.allowedCategories.includes(card.category));
-    const shuffledPossibleCards = [...allowedCards].sort(() => Math.random() - 0.5);
-
-    // First, ensure we meet required category constraints
-    const requiredCategoryCards: CriteriaCard[] = [];
-    for (const requiredCategory of settings.requiredCategories) {
-      const categoryCards = shuffledPossibleCards.filter(card => 
-        card.category === requiredCategory && 
-        (!usedCardFamilies.has(card.family) || settings.allowSimilarFamilies)
-      );
-      
-      if (categoryCards.length > 0) {
-        const selectedCard = categoryCards[Math.floor(Math.random() * categoryCards.length)];
-        const rule = Math.random() > 0.5 ? 'A' : 'B';
-        const potentialCard: CriteriaCard = { ...selectedCard, successRule: rule, testResult: null };
-
-        // Ensure the card is valid for the target solution
-        if (!validateCriteria(targetSolution, potentialCard)) {
-          potentialCard.successRule = rule === 'A' ? 'B' : 'A';
-          if (validateCriteria(targetSolution, potentialCard)) {
-            requiredCategoryCards.push(potentialCard);
-            if (!settings.allowSimilarFamilies) {
-              usedCardFamilies.add(selectedCard.family);
-            }
-            categoryCounts.set(requiredCategory, (categoryCounts.get(requiredCategory) || 0) + 1);
-          }
-        } else {
-          requiredCategoryCards.push(potentialCard);
-          if (!settings.allowSimilarFamilies) {
-            usedCardFamilies.add(selectedCard.family);
-          }
-          categoryCounts.set(requiredCategory, (categoryCounts.get(requiredCategory) || 0) + 1);
-        }
-      }
-    }
-
-    // Add required category cards to current cards
-    currentCards.push(...requiredCategoryCards);
-    
-    // Update remaining combinations based on required cards
-    for (const card of requiredCategoryCards) {
-      remainingCombinations = remainingCombinations.filter(combo => validateCriteria(combo, card));
-    }
-
-    // Fill remaining slots with appropriate cards
-    for (const cardDef of shuffledPossibleCards) {
-      if (currentCards.length >= targetCardCount) break;
-
-      // Skip if we already used this card
-      if (requiredCategoryCards.some(rc => rc.id === cardDef.id)) continue;
-
-      const family = cardDef.family;
-      if (!settings.allowSimilarFamilies && usedCardFamilies.has(family)) {
-        continue;
-      }
-
-      const rule = Math.random() > 0.5 ? 'A' : 'B';
-      const potentialCard: CriteriaCard = { ...cardDef, successRule: rule, testResult: null };
-
-      // Ensure the card is valid for the target solution
-      if (!validateCriteria(targetSolution, potentialCard)) {
-        potentialCard.successRule = rule === 'A' ? 'B' : 'A';
-        if (!validateCriteria(targetSolution, potentialCard)) {
-          continue;
-        }
-      }
-
-      // Check if adding the card is useful
-      const nextRemaining = remainingCombinations.filter(combo => validateCriteria(combo, potentialCard));
-      if (nextRemaining.length === 0) {
-        continue;
-      }
-
-      // Apply information value constraints based on difficulty
-      const infoValue = calculateCardInformationValue(potentialCard, remainingCombinations);
-      if (settings.preferHighInfo && infoValue < 0.1) {
-        continue; // Skip low-info cards for easy difficulty
-      }
-      if (!settings.allowLowInfo && infoValue < 0.05) {
-        continue; // Skip very low-info cards for medium difficulty
-      }
-
-      currentCards.push(potentialCard);
-      if (!settings.allowSimilarFamilies) {
-        usedCardFamilies.add(family);
-      }
-      categoryCounts.set(cardDef.category, (categoryCounts.get(cardDef.category) || 0) + 1);
-      remainingCombinations = nextRemaining;
-    }
-
-    // Validate constraints are met
-    const compositeCount = categoryCounts.get('composite') || 0;
-    const hasRequiredCategories = settings.requiredCategories.every(cat => categoryCounts.has(cat));
-    const hasMinCompositeCards = compositeCount >= settings.minCompositeCards;
-
-    // Check for unique solution and constraint satisfaction
-    if (currentCards.length >= settings.cardCount.min && 
-        currentCards.length <= settings.cardCount.max &&
-        remainingCombinations.length === 1 &&
-        hasRequiredCategories &&
-        hasMinCompositeCards) {
-      
-      if (remainingCombinations[0].saphir === targetSolution.saphir &&
-          remainingCombinations[0].topaze === targetSolution.topaze &&
-          remainingCombinations[0].amethyst === targetSolution.amethyst) {
-        
-        const difficultyScore = calculatePuzzleComplexity(currentCards);
-        console.log(`Generated ${difficulty} puzzle in ${attempts} attempts with ${currentCards.length} cards. Categories: ${Array.from(categoryCounts.keys()).join(', ')}`);
-        return { cards: currentCards, solution: targetSolution, difficultyScore };
-      }
-    }
-  }
-
-  console.warn(`Failed to generate ${difficulty} puzzle. Fallback to medium.`);
-
-  // Final fallback to medium difficulty
-  if (difficulty !== 'medium') {
-    return generatePuzzleWithDifficulty('medium');
-  }
-
-  // Ultimate fallback
-  const ultimateFailsafeCards = generateFailsafeSet();
-  const ultimateFailsafeSolution: Combination = { saphir: 1, topaze: 2, amethyst: 3 };
-  const difficultyScore = calculatePuzzleComplexity(ultimateFailsafeCards);
-  return {
-    cards: ultimateFailsafeCards,
-    solution: ultimateFailsafeSolution,
-    difficultyScore,
-  };
-}
+export const AllPossibleCards: readonly CardInfo[] = Object.freeze(
+  CardDefinitions.map(({ rules, ...info }) => ({ ...info, rules: rules.map(rule => rule.text) }))
+);

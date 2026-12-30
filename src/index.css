@@ -513,6 +513,14 @@ layer(base);
       }
     }
 
+    .punch-rule-letter {
+      @apply shrink-0 w-7 h-7 rounded-sm border border-amber-800/40 font-bold text-amber-900 cursor-pointer hover:bg-amber-900/10;
+
+      &[aria-pressed="true"] {
+        @apply bg-red-100 border-red-700 text-red-700;
+      }
+    }
+
     .punch-divider {
       @apply flex items-center justify-center gap-2 text-xs text-amber-900/60;
     }

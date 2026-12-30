@@ -116,4 +116,27 @@ describe('TuringMachine card analysis', () => {
     expect(digit(5).classList.contains('selected')).toBe(false);
     expect(digit(1).classList.contains('selected')).toBe(true);
   });
+
+  it('crosses out a rule without starting an analysis', () => {
+    const letter = cards()[0].querySelector('.punch-rule-letter')!;
+
+    click(letter);
+    expect(letter.getAttribute('aria-pressed')).toBe('true');
+    expect(cards()[0].classList.contains('analyzing')).toBe(false);
+
+    click(letter);
+    expect(letter.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('lets another combination be proposed in a round that already has an analysis', () => {
+    click(cards()[0]);
+    advance(2000);
+    click(button('Proposer la solution'));
+    const dialog = button('Valider').closest('.paper-panel')!;
+    const proposedDigit = (n: number) => dialog.querySelectorAll('.digit-selector')[n - 1];
+
+    click(proposedDigit(5));
+    advance(300);
+    expect(proposedDigit(5).classList.contains('selected')).toBe(true);
+  });
 });

@@ -5,10 +5,11 @@ import {
   checkSolution,
   submitSolution,
   nextRound,
-  abandonGame
+  abandonGame,
+  toggleEliminatedRule
 } from '../gameLogic';
-import {GameState, Combination, TestSchema, CriteriaCard, Difficulty} from '../gameTypes';
-import {difficultyRanges} from "@/lib/criteriaLogic.ts";
+import {GameState, Combination, TestSchema, CriteriaCard, Difficulty, RuleLetters} from '../gameTypes';
+import {difficultyRanges} from "@/lib/puzzleGenerator.ts";
 
 describe('gameLogic', () => {
   let gameState: GameState;
@@ -20,8 +21,7 @@ describe('gameLogic', () => {
       {
         id: 'A_parity_saphir',
         name: 'Saphir Parity',
-        ruleA: 'Saphir is EVEN',
-        ruleB: 'Saphir is ODD',
+        rules: ['Saphir is EVEN', 'Saphir is ODD'],
         category: 'single',
         successRule: 'A',
         testResult: null,
@@ -30,8 +30,7 @@ describe('gameLogic', () => {
       {
         id: 'B_compare_gt_saphir_topaze',
         name: 'Saphir > Topaze',
-        ruleA: 'Saphir > Topaze',
-        ruleB: 'Saphir ≤ Topaze',
+        rules: ['Saphir > Topaze', 'Saphir ≤ Topaze'],
         category: 'comparison',
         successRule: 'A',
         testResult: null,
@@ -40,8 +39,7 @@ describe('gameLogic', () => {
       {
         id: 'C_sum_gt8',
         name: 'Sum > 8',
-        ruleA: 'Sum > 8',
-        ruleB: 'Sum ≤ 8',
+        rules: ['Sum > 8', 'Sum ≤ 8'],
         category: 'global',
         successRule: 'B',
         testResult: null,
@@ -67,6 +65,7 @@ describe('gameLogic', () => {
         topaze: new Set(),
         amethyst: new Set()
       },
+      eliminatedRules: new Set(),
       serialization: ''
     };
   });
@@ -79,8 +78,8 @@ describe('gameLogic', () => {
       expect(newGame.difficulty).toBe(difficulty);
       expect(newGame.maxRounds).toBe(difficultyRanges[difficulty].maxRounds);
       expect(newGame.maxTestsPerRound).toBe(difficultyRanges[difficulty].maxTestsPerRound);
-      expect(newGame.criteriaCards.length).toBeGreaterThanOrEqual(difficultyRanges[difficulty].cardCount.min);
-      expect(newGame.criteriaCards.length).toBeLessThanOrEqual(difficultyRanges[difficulty].cardCount.max);
+      expect(newGame.criteriaCards.length).toBeGreaterThanOrEqual(4);
+      expect(newGame.criteriaCards.length).toBeLessThanOrEqual(8);
       expect(newGame.difficultyScore).toBeDefined();
       expect(typeof newGame.difficultyScore).toBe('number');
       expect(newGame.difficultyScore).toBeGreaterThanOrEqual(0);
@@ -94,8 +93,8 @@ describe('gameLogic', () => {
       expect(newGame.difficulty).toBe(difficulty);
       expect(newGame.maxRounds).toBe(difficultyRanges[difficulty].maxRounds);
       expect(newGame.maxTestsPerRound).toBe(difficultyRanges[difficulty].maxTestsPerRound);
-      expect(newGame.criteriaCards.length).toBeGreaterThanOrEqual(difficultyRanges[difficulty].cardCount.min);
-      expect(newGame.criteriaCards.length).toBeLessThanOrEqual(difficultyRanges[difficulty].cardCount.max);
+      expect(newGame.criteriaCards.length).toBeGreaterThanOrEqual(4);
+      expect(newGame.criteriaCards.length).toBeLessThanOrEqual(8);
       expect(newGame.difficultyScore).toBeDefined();
       expect(typeof newGame.difficultyScore).toBe('number');
       expect(newGame.difficultyScore).toBeGreaterThanOrEqual(0);
@@ -109,8 +108,8 @@ describe('gameLogic', () => {
       expect(newGame.difficulty).toBe(difficulty);
       expect(newGame.maxRounds).toBe(difficultyRanges[difficulty].maxRounds);
       expect(newGame.maxTestsPerRound).toBe(difficultyRanges[difficulty].maxTestsPerRound);
-      expect(newGame.criteriaCards.length).toBeGreaterThanOrEqual(difficultyRanges[difficulty].cardCount.min);
-      expect(newGame.criteriaCards.length).toBeLessThanOrEqual(difficultyRanges[difficulty].cardCount.max);
+      expect(newGame.criteriaCards.length).toBeGreaterThanOrEqual(4);
+      expect(newGame.criteriaCards.length).toBeLessThanOrEqual(8);
       expect(newGame.difficultyScore).toBeDefined();
       expect(typeof newGame.difficultyScore).toBe('number');
       expect(newGame.difficultyScore).toBeGreaterThanOrEqual(0);
@@ -124,8 +123,8 @@ describe('gameLogic', () => {
       expect(newGame.difficulty).toBe(difficulty);
       expect(newGame.maxRounds).toBe(difficultyRanges[difficulty].maxRounds);
       expect(newGame.maxTestsPerRound).toBe(difficultyRanges[difficulty].maxTestsPerRound);
-      expect(newGame.criteriaCards.length).toBeGreaterThanOrEqual(difficultyRanges[difficulty].cardCount.min);
-      expect(newGame.criteriaCards.length).toBeLessThanOrEqual(difficultyRanges[difficulty].cardCount.max);
+      expect(newGame.criteriaCards.length).toBeGreaterThanOrEqual(4);
+      expect(newGame.criteriaCards.length).toBeLessThanOrEqual(8);
       expect(newGame.difficultyScore).toBeDefined();
       expect(typeof newGame.difficultyScore).toBe('number');
       expect(newGame.difficultyScore).toBeGreaterThanOrEqual(0);
@@ -150,10 +149,9 @@ describe('gameLogic', () => {
       newGame.criteriaCards.forEach(card => {
         expect(card.id).toBeDefined();
         expect(card.name).toBeDefined();
-        expect(card.ruleA).toBeDefined();
-        expect(card.ruleB).toBeDefined();
-        expect(['single', 'comparison', 'global', 'composite']).toContain(card.category);
-        expect(['A', 'B']).toContain(card.successRule);
+        expect(card.rules.length).toBeGreaterThanOrEqual(2);
+        expect(['single', 'comparison', 'global', 'composite', 'multiple']).toContain(card.category);
+        expect(RuleLetters.slice(0, card.rules.length)).toContain(card.successRule);
         expect(card.testResult).toBeNull();
       });
     });
@@ -323,6 +321,15 @@ describe('gameLogic', () => {
       const result = nextRound(gameState);
 
       expect(result.criteriaCards.every(card => card.testResult === null)).toBe(true);
+    });
+  });
+
+  describe('toggleEliminatedRule', () => {
+    it('crosses out a rule, keeps it across rounds and restores it', () => {
+      const crossed = nextRound(toggleEliminatedRule(gameState, 'C_sum_gt8', 'B'));
+      expect([...crossed.eliminatedRules]).toEqual(['C_sum_gt8:B']);
+      expect(toggleEliminatedRule(crossed, 'C_sum_gt8', 'B').eliminatedRules.size).toBe(0);
+      expect(gameState.eliminatedRules.size).toBe(0);
     });
   });
 
