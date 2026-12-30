@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { GameState, Digit, Color, Difficulty } from '@/lib/gameTypes';
+import { Combination, GameState, Digit, Color, Difficulty, RuleLetter } from '@/lib/gameTypes';
 import { validateCriteria } from '@/lib/criteriaLogic';
-import { initializeGame, performTest, nextRound, submitSolution, abandonGame, checkSolution } from '@/lib/gameLogic';
+import { initializeGame, performTest, nextRound, submitSolution, abandonGame, checkSolution, toggleEliminatedRule } from '@/lib/gameLogic';
 import { ColorPanel } from './ColorPanel';
 import { CriteriaCardComponent } from './CriteriaCard';
 import { GameHeader } from './GameHeader';
@@ -20,21 +20,16 @@ export const TuringMachine: React.FC = () => {
   const [analyzingCardId, setAnalyzingCardId] = useState<string | null>(null);
   // True from the click on a card until its result is recorded
   const [resultPending, setResultPending] = useState(false);
-  const resultPendingRef = useRef(false); // Same value, readable from delayed callbacks
   const analysisTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const [solutionMode, setSolutionMode] = useState(false);
+  // The combination being proposed, separate from the one locked for this round's analyses
+  const [proposedSolution, setProposedSolution] = useState<Combination | null>(null);
   const [lightingEffect, setLightingEffect] = useState<LightingEffect>('default');
   const [newGameDialogOpen, setNewGameDialogOpen] = useState(true); // Open dialog by default
-
-  const updateResultPending = (pending: boolean) => {
-    resultPendingRef.current = pending;
-    setResultPending(pending);
-  };
 
   const cancelAnalysis = () => {
     analysisTimers.current.forEach(clearTimeout);
     analysisTimers.current = [];
-    updateResultPending(false);
+    setResultPending(false);
     setAnalyzingCardId(null);
   };
 
@@ -48,9 +43,7 @@ export const TuringMachine: React.FC = () => {
   };
 
   const handleDigitSelect = (color: Color, digit: Digit) => {
-    // ColorPanel calls this after its own animation, so check the current state
-    // rather than the one captured when the digit was clicked.
-    if (resultPendingRef.current) {
+    if (resultPending) {
       return;
     }
 
@@ -63,23 +56,31 @@ export const TuringMachine: React.FC = () => {
     });
   };
 
+  const handleProposedDigit = (color: Color, digit: Digit) => {
+    setProposedSolution(prev => prev && { ...prev, [color]: digit });
+  };
+
+  const handleToggleRule = (cardId: string, rule: RuleLetter) => {
+    setGameState(prev => prev && toggleEliminatedRule(prev, cardId, rule));
+  };
+
   const handleCardAnalyze = (cardId: string) => {
     if (!gameState || analyzingCardId || gameState.testsThisRound >= gameState.maxTestsPerRound) {
       return;
     }
 
     const card = gameState.criteriaCards.find((c) => c.id === cardId);
-    if (!card) return;
+    if (!card || card.testResult !== null) return; // The same test would give the same result
 
     const combination = gameState.currentTest;
     setAnalyzingCardId(cardId);
-    updateResultPending(true);
+    setResultPending(true);
     console.log(`🔧 PUNCH! Inserting card ${cardId} for analysis...`);
 
     const resultTimer = setTimeout(() => {
       // Apply the test to the latest state so nothing done meanwhile is lost
       setGameState(prev => prev && performTest(prev, { combination, cardId }));
-      updateResultPending(false);
+      setResultPending(false);
 
       if (validateCriteria(combination, card)) {
         console.log('✅ DING! Analysis successful!');
@@ -104,17 +105,17 @@ export const TuringMachine: React.FC = () => {
   };
 
   const handleSubmitSolution = () => {
-    if (!gameState || resultPending) return;
+    if (!gameState || !proposedSolution || resultPending) return;
 
     console.log(' WHOOSH! Solution submitted...');
 
-    if (!checkSolution(gameState, gameState.currentTest)) {
+    if (!checkSolution(gameState, proposedSolution)) {
       triggerLightingEffect('failure');
     }
 
-    const newGameState = submitSolution(gameState, gameState.currentTest);
+    const newGameState = submitSolution(gameState, proposedSolution);
     setGameState(newGameState);
-    setSolutionMode(false);
+    setProposedSolution(null);
   };
 
   const handleNewGame = () => {
@@ -133,7 +134,7 @@ export const TuringMachine: React.FC = () => {
     }
 
     cancelAnalysis();
-    setSolutionMode(false);
+    setProposedSolution(null);
     setLightingEffect('default');
     setNewGameDialogOpen(false);
   };
@@ -268,7 +269,7 @@ export const TuringMachine: React.FC = () => {
                     </Button>
 
                     <Button
-                      onClick={() => setSolutionMode(true)}
+                      onClick={() => setProposedSolution(gameState.currentTest)}
                       disabled={resultPending}
                       className="ink-button"
                     >
@@ -290,6 +291,11 @@ export const TuringMachine: React.FC = () => {
                 <div className="paper-panel-title">
                   Cartes Critères
                 </div>
+                <p className="text-sm opacity-75 mb-4">
+                  Une seule règle par carte est la bonne, et les bonnes règles réunies ne laissent
+                  qu'une combinaison possible. Touchez le titre d'une carte pour l'analyser : ✓ indique
+                  que la combinaison respecte la bonne règle. Touchez une règle pour l'écarter.
+                </p>
                 <div className="space-y-4">
                   {gameState.criteriaCards.map((card) => (
                     <CriteriaCardComponent
@@ -297,6 +303,8 @@ export const TuringMachine: React.FC = () => {
                       card={card}
                       isAnalyzing={analyzingCardId === card.id}
                       onAnalyze={() => handleCardAnalyze(card.id)}
+                      eliminatedRules={gameState.eliminatedRules}
+                      onToggleRule={rule => handleToggleRule(card.id, rule)}
                     />
                   ))}
                 </div>
@@ -397,28 +405,31 @@ export const TuringMachine: React.FC = () => {
           )}
 
           {/* Solution Mode Modal */}
-          {solutionMode && gameState && (
+          {proposedSolution && (
             <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
-              <div className="paper-panel max-w-md mx-4">
+              <div className="paper-panel max-w-md mx-4 max-h-dvh overflow-y-auto">
                 <h2 className="paper-panel-title">
                   Proposer la combinaison
                 </h2>
+                <p className="text-sm mb-4">
+                  Une erreur coûte cette manche et la suivante.
+                </p>
 
                 <div className="space-y-4 mb-6">
                   <ColorPanel
                     color="saphir"
-                    selectedDigit={gameState.currentTest.saphir}
-                    onDigitSelect={handleDigitSelect}
+                    selectedDigit={proposedSolution.saphir}
+                    onDigitSelect={handleProposedDigit}
                   />
                   <ColorPanel
                     color="topaze"
-                    selectedDigit={gameState.currentTest.topaze}
-                    onDigitSelect={handleDigitSelect}
+                    selectedDigit={proposedSolution.topaze}
+                    onDigitSelect={handleProposedDigit}
                   />
                   <ColorPanel
                     color="amethyst"
-                    selectedDigit={gameState.currentTest.amethyst}
-                    onDigitSelect={handleDigitSelect}
+                    selectedDigit={proposedSolution.amethyst}
+                    onDigitSelect={handleProposedDigit}
                   />
                 </div>
 
@@ -430,7 +441,7 @@ export const TuringMachine: React.FC = () => {
                     Valider
                   </Button>
                   <Button
-                    onClick={() => setSolutionMode(false)}
+                    onClick={() => setProposedSolution(null)}
                     className="ink-button flex-1"
                   >
                     Annuler

@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { AllPossibleCards, generatePuzzleWithDifficulty, difficultyRanges } from '../criteriaLogic';
-import { CriteriaCard, Difficulty } from '../gameTypes';
+import { AllPossibleCards } from '../criteriaLogic';
+import { difficultyRanges, generatePuzzleWithDifficulty } from '../puzzleGenerator';
+import { CriteriaCard, Difficulty, RuleLetter } from '../gameTypes';
 import { initializeGame } from '../gameLogic';
-import { initializeGameFromSerialization } from '../initializeGameFromSerialization';
+import { initializeGameFromSerialization, legacyLimits } from '../initializeGameFromSerialization';
 import { deserializePuzzle, serializePuzzle, ShareCodeCardIds } from '../shareCode';
 
 const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard', 'expert'];
 
-// Real codes. v1Code comes from the encoder that v2 replaced. If one of these stops
+// Real codes. v1Code and v2Code come from encoders that no longer exist. If one of these stops
 // matching, codes that players already shared are broken: fix the code, not the fixture.
 const FIXTURES = [
   {
@@ -70,18 +71,26 @@ const FIXTURES = [
   },
 ] as const;
 
+const V3_FIXTURE = {
+  code: 'm9W9Ho_n_6TCSg',
+  solution: { saphir: 5, topaze: 1, amethyst: 4 } as const,
+  cards: [
+    'M_sum_multiple:C',
+    'M_which_lt3:B',
+    'M_count_1:B',
+    'M_which_compare_saphir:F',
+    'M_which_parity:E',
+  ],
+};
+
 const describeCards = (cards: CriteriaCard[]) => cards.map(card => `${card.id}:${card.successRule}`);
 const makeCards = (descriptions: readonly string[]) => descriptions.map(description => {
   const [id, successRule] = description.split(':');
-  return { ...AllPossibleCards.find(card => card.id === id)!, successRule: successRule as 'A' | 'B', testResult: null };
+  return { ...AllPossibleCards.find(card => card.id === id)!, successRule: successRule as RuleLetter, testResult: null };
 });
 
 describe('share codes', () => {
   describe.each(FIXTURES)('$difficulty fixture', fixture => {
-    it('encodes to its v2 code', () => {
-      expect(serializePuzzle(fixture.solution, makeCards(fixture.cards), fixture.difficulty)).toBe(fixture.v2Code);
-    });
-
     it('decodes its v2 code', () => {
       const puzzle = deserializePuzzle(fixture.v2Code);
       expect(puzzle.solution).toEqual(fixture.solution);
@@ -98,9 +107,22 @@ describe('share codes', () => {
 
     it('keeps the expert limits for its v1 code', () => {
       const game = initializeGameFromSerialization(fixture.v1Code);
-      expect(game.maxRounds).toBe(difficultyRanges.expert.maxRounds);
-      expect(game.maxTestsPerRound).toBe(difficultyRanges.expert.maxTestsPerRound);
+      expect(game.maxRounds).toBe(legacyLimits.expert.maxRounds);
+      expect(game.maxTestsPerRound).toBe(legacyLimits.expert.maxTestsPerRound);
     });
+
+    it('keeps the original limits for its v2 code', () => {
+      expect(initializeGameFromSerialization(fixture.v2Code)).toMatchObject(legacyLimits[fixture.difficulty]);
+    });
+  });
+
+  it('encodes and decodes its v3 fixture', () => {
+    expect(serializePuzzle(V3_FIXTURE.solution, makeCards(V3_FIXTURE.cards), 'expert')).toBe(V3_FIXTURE.code);
+    const puzzle = deserializePuzzle(V3_FIXTURE.code);
+    expect(puzzle.solution).toEqual(V3_FIXTURE.solution);
+    expect(describeCards(puzzle.cards)).toEqual(V3_FIXTURE.cards);
+    expect(puzzle).toMatchObject({ difficulty: 'expert', version: 3 });
+    expect(initializeGameFromSerialization(V3_FIXTURE.code).maxRounds).toBe(difficultyRanges.expert.maxRounds);
   });
 
   it.each(DIFFICULTIES)('recreates the same %s game', difficulty => {
@@ -116,9 +138,8 @@ describe('share codes', () => {
     expect(AllPossibleCards.filter(card => !ShareCodeCardIds.includes(card.id))).toEqual([]);
   });
 
-  it('rejects every single-character typo in a v2 code', () => {
+  it.each([['v2', FIXTURES[3].v2Code], ['v3', V3_FIXTURE.code]])('rejects every single-character typo in a %s code', (_, code) => {
     const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
-    const code = FIXTURES[3].v2Code;
     for (let i = 0; i < code.length; i++) {
       for (const char of alphabet) {
         if (char === code[i]) continue;
@@ -144,6 +165,7 @@ describe('share codes', () => {
 
     expect(decode({ ...solution, saphir: 6 as never }, cards)).toThrow('Invalid digit');
     expect(decode(solution, [...cards, cards[0]])).toThrow('Duplicate cards');
+    expect(decode(solution, [{ ...cards[0], successRule: 'C' }, ...cards.slice(1)])).toThrow('Invalid rule');
     expect(decode({ ...solution, saphir: solution.saphir === 1 ? 2 : 1 }, cards)).toThrow('exactly the given solution');
   });
 

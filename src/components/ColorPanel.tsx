@@ -55,8 +55,8 @@ export const ColorPanel: React.FC<ColorPanelProps> = ({
     if (digit !== selectedDigit) {
       playMechanicalSound();
       setAnimatingDigit(digit);
+      onDigitSelect(color, digit as Digit); // Now, so that a quick next action uses it
       setTimeout(() => {
-        onDigitSelect(color, digit as Digit);
         setAnimatingDigit(null);
       }, 300);
     }
@@ -86,14 +86,14 @@ export const ColorPanel: React.FC<ColorPanelProps> = ({
                 <span className="digit-value"><div className="styled-x"></div>{digit}</span>
                 <div className="digit-rail"></div>
               </button>
-              <button
+              {onToggleImpossible && <button
                 type="button"
                 className={`toggle-impossible-btn text-red-700 bg-red-100 rounded-full mt-1 w-5 h-5 flex items-center justify-center text-xs border ${isImpossible ? 'border-red-700' : 'border-red-200 opacity-50'}`}
                 aria-label="Marquer comme impossible"
-                onClick={() => onToggleImpossible && onToggleImpossible(color, digit as Digit)}
+                onClick={() => onToggleImpossible(color, digit as Digit)}
               >
                 ✗
-              </button>
+              </button>}
             </div>
           );
         })}

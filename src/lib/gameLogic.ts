@@ -1,6 +1,9 @@
-import { GameState, Combination, TestSchema, TestResult, Difficulty } from './gameTypes';
-import {difficultyRanges, generatePuzzleWithDifficulty, validateCriteria} from './criteriaLogic';
+import { GameState, Combination, TestSchema, TestResult, Difficulty, RuleLetter } from './gameTypes';
+import { validateCriteria } from './criteriaLogic';
+import { difficultyRanges, generatePuzzleWithDifficulty } from './puzzleGenerator';
 import { serializePuzzle } from './shareCode';
+
+const WRONG_SOLUTION_EXTRA_ROUNDS = 1;
 
 export function initializeGame(difficulty: Difficulty): GameState {
   const { cards, solution, difficultyScore } = generatePuzzleWithDifficulty(difficulty);
@@ -25,6 +28,7 @@ export function initializeGame(difficulty: Difficulty): GameState {
       topaze: new Set(),
       amethyst: new Set()
     },
+    eliminatedRules: new Set(),
     serialization: serializePuzzle(solution, cards, difficulty)
   };
 }
@@ -39,7 +43,7 @@ export function performTest(gameState: GameState, testSchema: TestSchema): GameS
   }
 
   const card = gameState.criteriaCards.find(c => c.id === testSchema.cardId);
-  if (!card) {
+  if (!card || card.testResult !== null) { // Already analyzed this round
     return gameState;
   }
 
@@ -94,19 +98,24 @@ export function submitSolution(gameState: GameState, solution: Combination): Gam
     ...gameState.testHistory
   ];
 
-  // Incorrect solution: penalize by advancing to the next round.
-  return nextRound({
+  // A wrong solution also costs the next round. Otherwise guessing would be free
+  // once the analyses of the current round are used.
+  return advanceRounds({
     ...gameState,
     testHistory: newHistory
-  });
+  }, 1 + WRONG_SOLUTION_EXTRA_ROUNDS);
 }
 
 export function nextRound(gameState: GameState): GameState {
+  return advanceRounds(gameState, 1);
+}
+
+function advanceRounds(gameState: GameState, rounds: number): GameState {
   if (gameState.gameStatus !== 'playing') {
     return gameState;
   }
 
-  const newRound = gameState.currentRound + 1;
+  const newRound = gameState.currentRound + rounds;
 
   if (newRound > gameState.maxRounds) {
     return {
@@ -135,4 +144,13 @@ export function abandonGame(gameState: GameState): GameState {
     ...gameState,
     gameStatus: 'abandoned'
   };
+}
+
+/** Crosses out a rule in the player's notes, or restores it. */
+export function toggleEliminatedRule(gameState: GameState, cardId: string, rule: RuleLetter): GameState {
+  const eliminatedRules = new Set(gameState.eliminatedRules);
+  if (!eliminatedRules.delete(`${cardId}:${rule}`)) {
+    eliminatedRules.add(`${cardId}:${rule}`);
+  }
+  return { ...gameState, eliminatedRules };
 }

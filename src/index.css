@@ -420,7 +420,7 @@ layer(base);
     }
 
     .punch-card-backdrop-walls {
-      @apply absolute top-0 left-0 w-full h-[164px] pointer-events-none;
+      @apply absolute top-0 left-0 w-full h-full pointer-events-none;
       transform-style: preserve-3d;
       perspective: 1000px;
 
@@ -508,8 +508,20 @@ layer(base);
     .punch-row {
       @apply flex items-center gap-2 text-sm;
 
-      & > span {
+      & > span:not(.punch-rule-text) {
         @apply font-bold text-amber-900;
+      }
+    }
+
+    .punch-rule-letter {
+      @apply shrink-0 w-7 h-7 rounded-sm border border-amber-800/40 flex items-center justify-center;
+    }
+
+    .punch-rule-toggle {
+      @apply w-full min-h-9 text-left rounded-sm cursor-pointer hover:bg-amber-900/10;
+
+      &[aria-pressed="true"] .punch-rule-letter {
+        @apply bg-red-100 border-red-700 text-red-700;
       }
     }
 

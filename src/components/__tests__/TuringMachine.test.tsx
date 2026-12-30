@@ -20,6 +20,18 @@ const advance = (ms: number) => act(() => {
 const cards = () => container.querySelectorAll('.punch-card');
 const usedCards = () => container.querySelectorAll('.punch-card.used');
 
+const startFixture = () => {
+  // Solution 5-1-4
+  click(button("Arrêt d'urgence"));
+  click(button('Nouveau casse-tête'));
+  const input = document.querySelector('input')!;
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'm9W9Ho_n_6TCSg');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  click(button('Commencer'));
+};
+
 describe('TuringMachine card analysis', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -104,16 +116,62 @@ describe('TuringMachine card analysis', () => {
     expect(button('Proposer la solution').disabled).toBe(false);
   });
 
-  it('does not let the combination change under a first analysis', () => {
-    // Saphir panel: selecting a digit takes effect 300 ms after the click
+  it('analyzes the digit just tapped and locks it during the analysis', () => {
     const digit = (n: number) => container.querySelectorAll('.digit-selector')[n - 1] as HTMLButtonElement;
 
     click(digit(5));
-    click(cards()[0]);
+    click(cards()[0]); // Before the digit animation ends
     expect(digit(4).disabled).toBe(true);
 
     advance(2000);
-    expect(digit(5).classList.contains('selected')).toBe(false);
-    expect(digit(1).classList.contains('selected')).toBe(true);
+    expect(digit(5).classList.contains('selected')).toBe(true);
+    expect(container.querySelector('.test-history-round-label')!.textContent).toBe('5-1-1');
+  });
+
+  it('crosses out a rule without starting an analysis', () => {
+    const letter = cards()[0].querySelector('.punch-rule-toggle')!;
+
+    click(letter);
+    expect(letter.getAttribute('aria-pressed')).toBe('true');
+    expect(cards()[0].classList.contains('analyzing')).toBe(false);
+
+    click(letter);
+    expect(letter.getAttribute('aria-pressed')).toBe('false');
+
+    click(cards()[0].querySelector('.punch-card-body')!);
+    expect(cards()[0].classList.contains('analyzing')).toBe(false);
+  });
+
+  it('submits the digits just tapped, even after an analysis in the same round', () => {
+    startFixture();
+    click(cards()[0]);
+    advance(2000);
+
+    click(button('Proposer la solution'));
+    const digits = button('Valider').closest('.paper-panel')!.querySelectorAll('.digit-selector');
+    click(digits[4]); // Saphir 5
+    click(digits[13]); // Améthyste 4
+    click(button('Valider')); // Before the digit animation ends
+
+    expect(container.textContent).toContain('VICTOIRE');
+  });
+
+  it('warns that a wrong proposal costs two rounds and applies it', () => {
+    startFixture();
+    click(button('Proposer la solution'));
+    expect(container.textContent).toContain('Une erreur coûte cette manche et la suivante.');
+    click(button('Valider')); // 1-1-1
+    expect(container.textContent).toContain('3 / 5');
+  });
+
+  it('keeps a difficulty selected when it is tapped again', () => {
+    click(button("Arrêt d'urgence"));
+    click(button('Nouveau casse-tête'));
+    click(button('Expert'));
+    expect(button('Expert').dataset.state).toBe('on');
+
+    click(button('Commencer'));
+    // The abandoned game also shows cards, so look for a button that only an active game has
+    expect(button("Arrêt d'urgence")).toBeTruthy();
   });
 });

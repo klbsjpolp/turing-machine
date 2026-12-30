@@ -1,18 +1,23 @@
 import React from 'react';
-import { CriteriaCard } from '@/lib/gameTypes';
-import { CheckCircle, XCircle, Circle, GitCommitHorizontal } from 'lucide-react';
+import { CriteriaCard, EliminatedRules, RuleLetter } from '@/lib/gameTypes';
+import { CheckCircle, XCircle, Circle } from 'lucide-react';
+import { CriteriaCardRules } from './CriteriaCardRules';
 import { formatRuleWithColors } from '@/lib/formatRules';
 
 interface CriteriaCardComponentProps {
   card: CriteriaCard;
   isAnalyzing: boolean;
   onAnalyze: () => void;
+  eliminatedRules: EliminatedRules;
+  onToggleRule: (rule: RuleLetter) => void;
 }
 
 export const CriteriaCardComponent: React.FC<CriteriaCardComponentProps> = ({
   card,
   isAnalyzing,
   onAnalyze,
+  eliminatedRules,
+  onToggleRule,
 }) => {
   const getResultIcon = () => {
     if (card.testResult === 'success') {
@@ -37,7 +42,7 @@ export const CriteriaCardComponent: React.FC<CriteriaCardComponentProps> = ({
           className={`punch-card ${isAnalyzing ? 'analyzing' : ''} ${used ? 'used' : ''}`}
         >
           <div className="punch-card-header">
-            <h3 className="font-bold truncate">
+            <h3 className="font-bold">
               {formatRuleWithColors(card.name)}
             </h3>
             <div className="punch-card-result">
@@ -45,27 +50,11 @@ export const CriteriaCardComponent: React.FC<CriteriaCardComponentProps> = ({
             </div>
           </div>
 
-          <div className="punch-card-body">
-            <div     className="punch-row">
-              <span>A:</span>
-              <p className="inline">
-                {formatRuleWithColors(card.ruleA)}
-              </p>
-            </div>
-
-            <div className="punch-divider">
-              <GitCommitHorizontal size={16} className="opacity-50" />
-              <span>OU</span>
-              <GitCommitHorizontal size={16} className="opacity-50" />
-            </div>
-
-            <div className="punch-row">
-              <span>B:</span>
-              <p className="inline">
-                {formatRuleWithColors(card.ruleB)}
-              </p>
-            </div>
-          </div>
+          <CriteriaCardRules
+            rules={card.rules}
+            isCrossedOut={rule => eliminatedRules.has(`${card.id}:${rule}`)}
+            onToggleRule={onToggleRule}
+          />
 
           <div className="punch-card-footer">
             <div className="hole"></div>

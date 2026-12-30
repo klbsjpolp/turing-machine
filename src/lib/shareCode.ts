@@ -1,7 +1,8 @@
-import { Combination, CriteriaCard, Difficulty, Digit } from './gameTypes';
-import { AllCombinations, AllPossibleCards, validateCriteria } from './criteriaLogic';
+import { Combination, CriteriaCard, Difficulty, Digit, RuleLetters } from './gameTypes';
+import { AllPossibleCards } from './criteriaLogic';
+import { findSolutions } from './puzzleAnalysis';
 
-// Share code format: see SERIALIZATION.md and docs/adr/0001-versioned-share-codes.md
+// Share code format: see SERIALIZATION.md and docs/adr/
 
 /**
  * Permanent card numbers used in share codes: a card's number is its index here.
@@ -88,6 +89,40 @@ export const ShareCodeCardIds: readonly string[] = [
   'D_at_least_one_4',
   'D_at_least_one_5',
   'D_count_gt3_eq_lt3',
+  'M_value_saphir_vs3',
+  'M_value_topaze_vs3',
+  'M_value_amethyst_vs3',
+  'M_value_saphir_vs4',
+  'M_value_topaze_vs4',
+  'M_value_amethyst_vs4',
+  'M_compare_saphir_topaze',
+  'M_compare_topaze_amethyst',
+  'M_compare_saphir_amethyst',
+  'M_sum_vs8',
+  'M_sum_vs10',
+  'M_count_even',
+  'M_count_1',
+  'M_count_3',
+  'M_count_4',
+  'M_repeats',
+  'M_order',
+  'M_which_smallest',
+  'M_which_largest',
+  'M_which_extremum',
+  'M_which_parity',
+  'M_which_eq1',
+  'M_which_eq3',
+  'M_which_eq4',
+  'M_which_lt3',
+  'M_which_lt4',
+  'M_which_gt1',
+  'M_which_gt3',
+  'M_which_vs3',
+  'M_which_compare_saphir',
+  'M_which_compare_topaze',
+  'M_pair_sum_4',
+  'M_pair_sum_6',
+  'M_sum_multiple',
 ];
 
 export interface SharedPuzzle {
@@ -95,12 +130,18 @@ export interface SharedPuzzle {
   cards: CriteriaCard[];
   /** null for v1 codes, which did not store the difficulty. */
   difficulty: Difficulty | null;
+  version: 1 | 2 | 3;
 }
 
-const V2_MARKER = 7; // v1 codes start with a card count of 0-4 in the same 3 bits
+// v1 codes start with a card count of 0-4 in the same 3 bits
+const V2_MARKER = 7;
+const V3_MARKER = 6;
+const CARD_NUMBER_BITS = 7;
+const V3_RULE_BITS = 3; // v1 and v2 use 1 bit: their cards all have two rules
 const MIN_CARDS = 4;
 const MAX_CARDS = 8;
 const CHECKSUM_BITS = 7;
+const HEADER_BITS = 17; // v2 and v3
 const DIFFICULTIES: readonly Difficulty[] = ['easy', 'medium', 'hard', 'expert']; // Order is part of the format
 const OBFUSCATION_KEY = [0x42, 0x54, 0x4D, 0x47]; // "BTMG" in ASCII
 
@@ -154,7 +195,7 @@ function assertPlayable({ solution, cards }: Pick<SharedPuzzle, 'solution' | 'ca
     throw new Error('Duplicate cards');
   }
 
-  const solutions = AllCombinations.filter(combination => cards.every(card => validateCriteria(combination, card)));
+  const solutions = findSolutions(cards);
   const isExpected = solutions.length === 1
     && solutions[0].saphir === solution.saphir
     && solutions[0].topaze === solution.topaze
@@ -164,12 +205,15 @@ function assertPlayable({ solution, cards }: Pick<SharedPuzzle, 'solution' | 'ca
   }
 }
 
+const v3PaddingBits = (cardCount: number) =>
+  (8 - (HEADER_BITS + cardCount * (CARD_NUMBER_BITS + V3_RULE_BITS) + CHECKSUM_BITS) % 8) % 8;
+
 export function serializePuzzle(solution: Combination, cards: CriteriaCard[], difficulty: Difficulty): string {
   if (cards.length < MIN_CARDS || cards.length > MAX_CARDS) {
     throw new Error(`Serialization supports ${MIN_CARDS}-${MAX_CARDS} cards`);
   }
 
-  let bits = toBits(V2_MARKER, 3)
+  let bits = toBits(V3_MARKER, 3)
     + toBits(DIFFICULTIES.indexOf(difficulty), 2)
     + toBits(cards.length - MIN_CARDS, 3)
     + [solution.saphir, solution.topaze, solution.amethyst].map(digit => toBits(digit - 1, 3)).join('');
@@ -177,18 +221,23 @@ export function serializePuzzle(solution: Combination, cards: CriteriaCard[], di
   for (const card of cards) {
     const number = cardNumberById.get(card.id);
     if (number === undefined) throw new Error(`Unknown card ID: ${card.id}`);
-    bits += toBits(number, 7) + (card.successRule === 'A' ? '0' : '1');
+    bits += toBits(number, CARD_NUMBER_BITS) + toBits(RuleLetters.indexOf(card.successRule), V3_RULE_BITS);
   }
 
-  // 17 + 8 bits per card + 7 checksum bits always fills whole bytes
+  // Zeros before the checksum fill the last byte
+  bits += '0'.repeat(v3PaddingBits(cards.length));
   return encodeBits(bits + toBits(checksum(bits), CHECKSUM_BITS));
 }
 
-/** Decodes a v1 or v2 share code. Throws if it does not describe a playable puzzle. */
+/** Decodes a share code of any version. Throws if it does not describe a playable puzzle. */
 export function deserializePuzzle(code: string): SharedPuzzle {
   try {
     const bits = decodeBits(code);
     const read = createBitReader(bits);
+
+    const header = read(3);
+    const version = header === V3_MARKER ? 3 : header === V2_MARKER ? 2 : 1;
+    const ruleBits = version === 3 ? V3_RULE_BITS : 1;
 
     const readDigit = (): Digit => {
       const digit = read(3) + 1;
@@ -196,31 +245,34 @@ export function deserializePuzzle(code: string): SharedPuzzle {
       return digit as Digit;
     };
     const readCard = (): CriteriaCard => {
-      const number = read(7);
+      const number = read(CARD_NUMBER_BITS);
       const card = cardById.get(ShareCodeCardIds[number]);
       if (!card) throw new Error(`Invalid card number: ${number}`);
-      return { ...card, successRule: read(1) === 0 ? 'A' : 'B', testResult: null };
+      const rule = read(ruleBits);
+      if (rule >= card.rules.length) throw new Error(`Invalid rule for ${card.id}: ${rule}`);
+      return { ...card, successRule: RuleLetters[rule], testResult: null };
     };
 
-    const header = read(3);
-    const isV2 = header === V2_MARKER;
-    const difficulty = isV2 ? DIFFICULTIES[read(2)] : null;
-    const cardCount = (isV2 ? read(3) : header) + MIN_CARDS;
+    const difficulty = version === 1 ? null : DIFFICULTIES[read(2)];
+    const cardCount = (version === 1 ? header : read(3)) + MIN_CARDS;
     if (cardCount > MAX_CARDS) throw new Error(`Invalid card count: ${cardCount}`);
 
-    // v2 ends with a checksum, v1 with 4 bits of zero padding
-    const trailerBits = isV2 ? CHECKSUM_BITS : 4;
-    const headerBits = isV2 ? 17 : 12;
-    if (bits.length !== headerBits + cardCount * 8 + trailerBits) throw new Error('Invalid code length');
+    // v1 ends with 4 bits of zero padding, v2 with a checksum and v3 with both
+    const headerBits = version === 1 ? 12 : HEADER_BITS;
+    const paddingBits = version === 1 ? 4 : version === 2 ? 0 : v3PaddingBits(cardCount);
+    const checksumBits = version === 1 ? 0 : CHECKSUM_BITS;
+    const expectedLength = headerBits + cardCount * (CARD_NUMBER_BITS + ruleBits) + paddingBits + checksumBits;
+    if (bits.length !== expectedLength) throw new Error('Invalid code length');
+    if (checksumBits > 0 && parseInt(bits.slice(-checksumBits), 2) !== checksum(bits.slice(0, -checksumBits))) {
+      throw new Error('Invalid checksum');
+    }
 
     const solution: Combination = { saphir: readDigit(), topaze: readDigit(), amethyst: readDigit() };
     const cards = Array.from({ length: cardCount }, readCard);
-
-    const expectedTrailer = isV2 ? checksum(bits.slice(0, -CHECKSUM_BITS)) : 0;
-    if (read(trailerBits) !== expectedTrailer) throw new Error('Invalid checksum');
+    if (paddingBits > 0 && read(paddingBits) !== 0) throw new Error('Invalid padding');
 
     assertPlayable({ solution, cards });
-    return { solution, cards, difficulty };
+    return { solution, cards, difficulty, version };
   } catch (error) {
     throw new Error(`Invalid serialization format: ${error instanceof Error ? error.message : error}`);
   }

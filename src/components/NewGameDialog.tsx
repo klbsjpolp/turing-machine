@@ -34,7 +34,13 @@ export function NewGameDialog({ open, onOpenChange, onStartGame }: NewGameDialog
       }
     } else {
       // If no serialization is provided, start the game with the selected difficulty
-      onStartGame(difficulty, null);
+      try {
+        onStartGame(difficulty, null);
+      } catch (err) {
+        console.error(err);
+        setError('Aucun casse-tête trouvé. Réessayez.');
+        return;
+      }
       // Reset the form
       setSerialization('');
       setError(null);
@@ -51,7 +57,7 @@ export function NewGameDialog({ open, onOpenChange, onStartGame }: NewGameDialog
         <div className="space-y-4 mt-4">
           <div>
             <label className="block text-sm font-medium mb-1">Niveau de difficulté</label>
-            <ToggleGroup type="single" value={difficulty} onValueChange={(value) => setDifficulty(value as Difficulty)} className="flex gap-2 mb-2">
+            <ToggleGroup type="single" value={difficulty} onValueChange={(value) => value && setDifficulty(value as Difficulty)} className="flex gap-2 mb-2">
               <ToggleGroupItem value="easy" className="ink-button">Facile</ToggleGroupItem>
               <ToggleGroupItem value="medium" className="ink-button">Moyen</ToggleGroupItem>
               <ToggleGroupItem value="hard" className="ink-button">Difficile</ToggleGroupItem>
