@@ -67,6 +67,17 @@ describe('TuringMachine card analysis', () => {
     expect(container.textContent).not.toContain('Terminer la manche');
   });
 
+  it('keeps a digit marked as impossible while an analysis was in progress', () => {
+    const digitFive = () => container.querySelectorAll('.digit-selector')[4];
+
+    click(cards()[0]);
+    click(container.querySelectorAll('.toggle-impossible-btn')[4]);
+    advance(2000);
+
+    expect(digitFive().getAttribute('title')).toBe('Chiffre marqué comme impossible');
+    expect(usedCards()).toHaveLength(1);
+  });
+
   it('does not carry an analysis over into a new game', () => {
     click(cards()[0]);
     click(button("Arrêt d'urgence"));
