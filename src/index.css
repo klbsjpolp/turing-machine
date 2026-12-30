@@ -420,7 +420,7 @@ layer(base);
     }
 
     .punch-card-backdrop-walls {
-      @apply absolute top-0 left-0 w-full h-[164px] pointer-events-none;
+      @apply absolute top-0 left-0 w-full h-full pointer-events-none;
       transform-style: preserve-3d;
       perspective: 1000px;
 
