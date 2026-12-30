@@ -24,6 +24,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Run linter
         run: pnpm lint
+      - name: Check types
+        run: pnpm typecheck
       - name: Run tests
         run: pnpm test
       - name: Build project

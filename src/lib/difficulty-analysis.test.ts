@@ -20,8 +20,7 @@ describe('Difficulty System Analysis', () => {
     for (const difficulty of difficulties) {
       console.log(`\n--- Testing ${difficulty.toUpperCase()} difficulty ---`);
       const settings = difficultyRanges[difficulty];
-      console.log(`Settings: ${settings.cardCount} cards, ${settings.maxTestsPerRound} tests/round, ${settings.maxRounds} rounds`);
-      console.log(`Score range: ${settings.min}-${settings.max}`);
+      console.log(`Settings: ${settings.cardCount.min}-${settings.cardCount.max} cards, ${settings.maxTestsPerRound} tests/round, ${settings.maxRounds} rounds`);
       
       const results = [];
       
