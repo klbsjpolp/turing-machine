@@ -52,7 +52,7 @@ export const difficultyRanges: Record<Difficulty, DifficultySettings> = {
   },
   expert: {
     maxRounds: 5,
-    maxTestsPerRound: 2,
+    maxTestsPerRound: 3,
     cardMixes: [{ twoRule: 0, multiRule: 5 }, { twoRule: 0, multiRule: 6 }],
     twoRuleCategories: [],
     maxRulesPerCard: 6,

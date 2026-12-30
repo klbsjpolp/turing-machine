@@ -38,7 +38,9 @@ Results over 200 puzzles per level:
 | Easy | 5.5 | 1.0 | 2.5 |
 | Medium | 15.2 | 1.0 | 4.0 |
 | Hard | 32.4 | 2.7 | 5.4 |
-| Expert | 58.1 | 5.8 | 7.1 |
+| Expert | 54.8 | 5.4 | 7.2 |
+
+Expert first allowed 2 analyses per round. It now allows 3, as in the board game, because 2 left too little room to separate the last candidates.
 
 Generating an expert puzzle takes about 20 ms. Run `src/lib/testDifficultyDistribution.ts` to measure again.
 

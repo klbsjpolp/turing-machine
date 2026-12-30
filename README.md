@@ -48,7 +48,7 @@ Ce projet implémente une version solo numérique du jeu de déduction « Turing
 | Facile | 4-5 | 0 | 4 | 6 | 2-3 |
 | Moyen | 2-3 | 2-3 (3 règles) | 3 | 5 | 4 |
 | Difficile | 0-1 | 4-5 | 3 | 5 | 5-6 |
-| Expert | 0 | 5-6 | 2 | 5 | 7-8 |
+| Expert | 0 | 5-6 | 3 | 5 | 7-8 |
 
 \* Pour un joueur logique qui ne devine jamais. Le générateur mesure ce nombre et rejette les casse-têtes hors de la plage (voir [l'ADR-002](docs/adr/0002-multi-rule-cards-and-measured-difficulty.md)).
 
