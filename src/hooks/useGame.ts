@@ -27,6 +27,11 @@ export function useGame() {
   useEffect(() => {
     saveGame(game);
   }, [game]);
+  // Also when a game in progress is restored
+  const isStarted = game?.gameStatus === 'playing' && game.testHistory.length > 0;
+  useEffect(() => {
+    if (isStarted) prepareTelemetry();
+  }, [isStarted]);
   // Another tab may finish a game too. The event only fires in the other tabs.
   useEffect(() => {
     const refresh = () => setResults(loadResults());
@@ -83,7 +88,6 @@ export function useGame() {
     setAnalyzingCardId(cardId);
     setResultPending(true);
     playPunch();
-    prepareTelemetry();
 
     const resultTimer = setTimeout(() => {
       dispatch({ type: 'recordTest', test: { combination, cardId } });

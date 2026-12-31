@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const registerSW = vi.hoisted(() => vi.fn());
 vi.mock('virtual:pwa-register', () => ({ registerSW }));
+vi.mock('../telemetry', () => ({ reportSent: () => new Promise(() => {}) }));
 
 const load = (version = '') => {
   vi.stubEnv('VITE_APP_VERSION', version);
@@ -36,6 +37,16 @@ describe('startup', () => {
 
   it('shows the short commit', async () => {
     expect((await load('e33648e52bef')).versionLabel).toMatch(/^Version du .+ \(e33648e\)$/);
+  });
+});
+
+describe('reloadToUpdate', () => {
+  it('blocks the page while a finished game is being sent', async () => {
+    vi.useFakeTimers();
+    const { reloadToUpdate } = await load();
+    void reloadToUpdate();
+    expect(document.body.inert).toBe(true);
+    document.body.inert = false;
   });
 });
 

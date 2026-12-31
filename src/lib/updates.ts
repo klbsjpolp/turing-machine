@@ -64,6 +64,7 @@ let reloading = false;
 export async function reloadToUpdate(draft: NewGameDraft | null = null): Promise<void> {
   if (reloading) return;
   reloading = true;
+  document.body.inert = true; // Anything done while waiting would be lost
   await Promise.race([reportSent(), new Promise(resolve => setTimeout(resolve, MAX_REPORT_WAIT))]);
   writeStorage(DRAFT_KEY, draft, 'sessionStorage');
   window.location.reload();

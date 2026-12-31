@@ -1,4 +1,4 @@
-import React, { useEffect, useEffectEvent, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useGame } from '@/hooks/useGame';
@@ -40,19 +40,16 @@ export const TuringMachine: React.FC = () => {
   const isStarted = isPlaying && game.testHistory.length > 0;
 
   const update = (draft: NewGameDraft | null = null) => {
-    // Again, in case another tab saved its own game since
-    const saved = saveGame(game);
-    if (isStarted && !saved) setSaveFailed(true);
+    // Saved again, in case another tab saved its own game since. A game that is not in progress
+    // must not replace that one.
+    if (isStarted && !saveGame(game)) setSaveFailed(true);
     else void reloadToUpdate(draft);
   };
 
   // Nothing to interrupt before the first analysis. The new game dialog does the same by itself.
   const canUpdateNow = updateReady && openDialog === null && (!game || (isPlaying && !isStarted));
-  const save = useEffectEvent(() => saveGame(game));
   useEffect(() => {
-    if (!canUpdateNow) return;
-    save();
-    void reloadToUpdate();
+    if (canUpdateNow) void reloadToUpdate();
   }, [canUpdateNow]);
 
   // The end of a game is announced at the top of the page, often far above the last button used

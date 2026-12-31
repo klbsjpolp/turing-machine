@@ -1,7 +1,7 @@
 import { act } from 'react';
 import { createRoot, Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { reportGame } from '@/lib/telemetry';
+import { prepareTelemetry, reportGame } from '@/lib/telemetry';
 import { TuringMachine } from '../TuringMachine';
 
 vi.mock('@/lib/telemetry', () => ({ isTelemetryEnabled: false, reportGame: vi.fn(), prepareTelemetry: vi.fn() }));
@@ -90,6 +90,18 @@ describe('TuringMachine card analysis', () => {
     expect(button('Terminer la manche').disabled).toBe(false);
   });
 
+  it('prepares the telemetry when a game starts, and when it is restored', () => {
+    vi.mocked(prepareTelemetry).mockClear();
+    click(cards()[0]);
+    advance(2000);
+    expect(prepareTelemetry).toHaveBeenCalledTimes(1);
+
+    act(() => root.unmount());
+    root = createRoot(container);
+    act(() => root.render(<TuringMachine />));
+    expect(prepareTelemetry).toHaveBeenCalledTimes(2);
+  });
+
   describe('when a new version is ready', () => {
     const updateArrives = () => act(() => {
       updates.ready = true;
@@ -101,6 +113,13 @@ describe('TuringMachine card analysis', () => {
     it('reloads at once when the game has not started', () => {
       updateArrives();
       expect(updates.reloadToUpdate).toHaveBeenCalledExactlyOnceWith();
+    });
+
+    it('keeps the game that another tab saved when nothing has started here', () => {
+      localStorage.setItem('turing-machine:game', '"other tab"');
+      updateArrives();
+      expect(updates.reloadToUpdate).toHaveBeenCalledOnce();
+      expect(localStorage.getItem('turing-machine:game')).toBe('"other tab"');
     });
 
     it('waits during a game, and offers a button once the analysis is done', () => {
