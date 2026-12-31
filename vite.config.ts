@@ -23,6 +23,8 @@ export default defineConfig(() => ({
       workbox: {
         // woff2 for the fonts, so that the installed game looks the same offline
         globPatterns: ["**/*.{js,css,html,woff2}"],
+        // Only useful online, at the end of a game
+        globIgnores: ["**/node_modules/**/*", "**/sentry-*.js"],
       },
       includeAssets: [
         "favicon.svg",

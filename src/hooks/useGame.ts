@@ -7,6 +7,7 @@ import { Combination, GameState } from '@/lib/gameTypes';
 import { loadGame, saveGame } from '@/lib/savedGame';
 import { playFailure, playPunch, playSuccess, playVictory } from '@/lib/sound';
 import { addResult, loadResults, saveResults } from '@/lib/stats';
+import { reportGame } from '@/lib/telemetry';
 
 const RESULT_DELAY = 1000; // Half of the card animation
 const ANIMATION_DURATION = 2000;
@@ -49,10 +50,12 @@ export function useGame() {
   };
 
   const recordResult = (finished: GameState) => {
-    const stored = loadResults(); // Empty when storage is blocked: then keep those of this session
-    const updated = addResult(stored.length > 0 ? stored : results, finished);
+    const stored = loadResults(); // Behind this session when storage is full or blocked
+    const previous = stored.length >= results.length ? stored : results;
+    const updated = addResult(previous, finished);
     saveResults(updated);
     setResults(updated);
+    if (updated !== previous) void reportGame(finished, previous.length); // Not when the puzzle was already known
   };
 
   const start = (newGame: GameState) => {

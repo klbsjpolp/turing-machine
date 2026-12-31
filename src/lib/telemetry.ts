@@ -1,0 +1,52 @@
+import { countAnalyses } from './gameLogic';
+import { GameState } from './gameTypes';
+import { countRemainingCandidates } from './puzzleAnalysis';
+
+const dsn = import.meta.env.VITE_SENTRY_DSN;
+
+export const isTelemetryEnabled = Boolean(dsn);
+
+/** What is sent about a finished game. Nothing in it identifies the player. See docs/adr/0004. */
+export function describeGame(game: GameState, previousGames: number) {
+  const analyses = countAnalyses(game);
+  return {
+    difficulty: game.difficulty,
+    status: game.gameStatus,
+    analyses,
+    reference_analyses: game.referenceAnalyses,
+    round: game.currentRound,
+    max_rounds: game.maxRounds,
+    wrong_proposals: game.testHistory.length - analyses,
+    remaining_candidates: countRemainingCandidates(game),
+    previous_games: previousGames,
+    is_daily: game.daily !== undefined,
+    puzzle: game.serialization,
+  };
+}
+
+async function loadSentry() {
+  const { flush, init, isInitialized, logger } = await import('./sentry');
+  if (!isInitialized()) {
+    init({
+      dsn,
+      environment: import.meta.env.MODE,
+      release: import.meta.env.VITE_APP_VERSION,
+      // Only finished games are sent: no errors, sessions, page views or IP address
+      defaultIntegrations: false,
+      dataCollection: { userInfo: false },
+    });
+  }
+  return { flush, logger };
+}
+
+/** Sends a finished game, to compare the levels with what players really achieve. Never fails. */
+export async function reportGame(game: GameState, previousGames: number): Promise<void> {
+  if (!isTelemetryEnabled) return;
+  try {
+    const { flush, logger } = await loadSentry();
+    logger.info('game.completed', describeGame(game, previousGames));
+    await flush(); // The player may close the page right after the end
+  } catch {
+    // Offline or blocked: the game goes on without it
+  }
+}

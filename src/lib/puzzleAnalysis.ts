@@ -1,4 +1,4 @@
-import { Combination, CriteriaCard, RuleLetters } from './gameTypes';
+import { Combination, CriteriaCard, GameState, RuleLetters } from './gameTypes';
 import { AllCombinations, matchesRule } from './criteriaLogic';
 
 export interface PuzzleAnalysis {
@@ -132,6 +132,22 @@ export function analyzePuzzle(cards: CriteriaCard[], maxTestsPerRound: number, w
   }
 
   return { candidates, analyses: candidates.length - 1, rounds: Math.max(rounds, 1) };
+}
+
+/**
+ * How many combinations a player could not rule out from what the game showed them.
+ * More than one when a game is won means that the player guessed.
+ */
+export function countRemainingCandidates({ criteriaCards, testHistory }: Pick<GameState, 'criteriaCards' | 'testHistory'>): number {
+  const tables = criteriaCards.map(getRuleTable);
+  const entries = testHistory.map(({ test, cardId, result }) => ({
+    card: criteriaCards.findIndex(card => card.id === cardId), // -1 for a wrong proposal
+    tested: AllCombinations.findIndex(c => c.saphir === test.saphir && c.topaze === test.topaze && c.amethyst === test.amethyst),
+    passed: result === 'success',
+  }));
+  return countCandidates(listHypotheses(tables).filter(({ rules, combination }) =>
+    entries.every(({ card, tested, passed }) =>
+      card === -1 ? combination !== tested : tables[card][rules[card]][tested] === passed)));
 }
 
 /** Whether every card is needed: without any one of them, several combinations remain. */
