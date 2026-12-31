@@ -4,6 +4,7 @@ import { difficultyNames } from '@/lib/gameLogic';
 import { Difficulty } from '@/lib/gameTypes';
 import { GameResult, getLevelStats, getStreaks } from '@/lib/stats';
 import { isTelemetryEnabled } from '@/lib/telemetry';
+import { versionLabel } from '@/lib/updates';
 
 interface StatsDialogProps {
   results: GameResult[];
@@ -69,6 +70,7 @@ export const StatsDialog: React.FC<StatsDialogProps> = ({ results, open, onOpenC
             })}
           </tbody>
         </table>
+        <p className="text-xs text-center">{versionLabel}</p>
       </DialogContent>
     </Dialog>
   );

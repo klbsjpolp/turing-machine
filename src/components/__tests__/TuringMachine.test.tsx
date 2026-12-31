@@ -1,10 +1,24 @@
 import { act } from 'react';
 import { createRoot, Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { reportGame } from '@/lib/telemetry';
+import { prepareTelemetry, reportGame } from '@/lib/telemetry';
 import { TuringMachine } from '../TuringMachine';
 
-vi.mock('@/lib/telemetry', () => ({ isTelemetryEnabled: false, reportGame: vi.fn() }));
+vi.mock('@/lib/telemetry', () => ({ isTelemetryEnabled: false, reportGame: vi.fn(), prepareTelemetry: vi.fn() }));
+const updates = vi.hoisted(() => ({ ready: false, listeners: new Set<() => void>(), reloadToUpdate: vi.fn() }));
+vi.mock('@/lib/updates', async () => {
+  const { useSyncExternalStore } = await import('react');
+  const subscribe = (listener: () => void) => {
+    updates.listeners.add(listener);
+    return () => updates.listeners.delete(listener);
+  };
+  return {
+    startup: { updated: false, newGameDraft: null },
+    versionLabel: 'Version de test',
+    reloadToUpdate: updates.reloadToUpdate,
+    useUpdateReady: () => useSyncExternalStore(subscribe, () => updates.ready),
+  };
+});
 
 let root: Root;
 let container: HTMLDivElement;
@@ -74,6 +88,77 @@ describe('TuringMachine card analysis', () => {
     advance(1000);
     expect(usedCards()).toHaveLength(1);
     expect(button('Terminer la manche').disabled).toBe(false);
+  });
+
+  it('prepares the telemetry when a game starts, and when it is restored', () => {
+    vi.mocked(prepareTelemetry).mockClear();
+    click(cards()[0]);
+    advance(2000);
+    expect(prepareTelemetry).toHaveBeenCalledTimes(1);
+
+    act(() => root.unmount());
+    root = createRoot(container);
+    act(() => root.render(<TuringMachine />));
+    expect(prepareTelemetry).toHaveBeenCalledTimes(2);
+  });
+
+  describe('when a new version is ready', () => {
+    const updateArrives = () => act(() => {
+      updates.ready = true;
+      updates.listeners.forEach(listener => listener());
+    });
+    beforeEach(() => updates.reloadToUpdate.mockClear());
+    afterEach(() => { updates.ready = false; });
+
+    it('reloads at once when the game has not started', () => {
+      updateArrives();
+      expect(updates.reloadToUpdate).toHaveBeenCalledExactlyOnceWith();
+    });
+
+    it('keeps the game that another tab saved when nothing has started here', () => {
+      localStorage.setItem('turing-machine:game', '"other tab"');
+      updateArrives();
+      expect(updates.reloadToUpdate).toHaveBeenCalledOnce();
+      expect(localStorage.getItem('turing-machine:game')).toBe('"other tab"');
+    });
+
+    it('waits during a game, and offers a button once the analysis is done', () => {
+      click(cards()[0]);
+      updateArrives();
+      expect(button('Mettre à jour').disabled).toBe(true);
+      advance(2000);
+      expect(updates.reloadToUpdate).not.toHaveBeenCalled();
+      click(button('Mettre à jour'));
+      expect(updates.reloadToUpdate).toHaveBeenCalledOnce();
+    });
+
+    it('leaves the result on screen, then updates before the next game', () => {
+      click(cards()[0]);
+      advance(2000);
+      updateArrives();
+      abandon();
+      expect(updates.reloadToUpdate).not.toHaveBeenCalled();
+      click(button('Nouveau casse-tête'));
+      expect(updates.reloadToUpdate).toHaveBeenCalledExactlyOnceWith({ code: '', difficulty: 'expert' });
+    });
+
+    it('updates while the next game is chosen, even during a game', () => {
+      click(cards()[0]);
+      advance(2000);
+      newGameDialog();
+      updateArrives();
+      expect(updates.reloadToUpdate).toHaveBeenCalledExactlyOnceWith({ code: '', difficulty: 'expert' });
+    });
+
+    it('does not reload a game that cannot be saved', () => {
+      click(cards()[0]);
+      advance(2000);
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
+      updateArrives();
+      click(button('Mettre à jour'));
+      expect(updates.reloadToUpdate).not.toHaveBeenCalled();
+      expect(container.textContent).toContain('ne peut pas être sauvegardée');
+    });
   });
 
   it('keeps the game abandoned when an analysis was in progress', () => {

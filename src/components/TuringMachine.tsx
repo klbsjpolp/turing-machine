@@ -3,7 +3,9 @@ import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useGame } from '@/hooks/useGame';
 import { Colors, GameState } from '@/lib/gameTypes';
+import { saveGame } from '@/lib/savedGame';
 import { readCodeFromUrl, removeCodeFromUrl } from '@/lib/share';
+import { NewGameDraft, reloadToUpdate, startup, useUpdateReady } from '@/lib/updates';
 import { AbandonDialog } from './AbandonDialog';
 import { ColorPanel } from './ColorPanel';
 import { CriteriaCardComponent } from './CriteriaCard';
@@ -16,6 +18,7 @@ import { StatsDialog } from './StatsDialog';
 import { PuzzleInfo, StatusBar } from './StatusBar';
 import { SteamBackground } from './SteamBackground';
 import { TestHistory } from './TestHistory';
+import { UpdateNotice } from './UpdateNotice';
 
 type OpenDialog = 'newGame' | 'propose' | 'abandon' | 'stats' | null;
 
@@ -25,12 +28,29 @@ export const TuringMachine: React.FC = () => {
     dispatch, start, analyze, endRound, propose, abandon,
   } = useGame();
   const [linkCode] = useState(readCodeFromUrl);
-  const [openDialog, setOpenDialog] = useState<OpenDialog>(!game || linkCode ? 'newGame' : null);
+  const [openDialog, setOpenDialog] = useState<OpenDialog>(!game || linkCode || startup.newGameDraft ? 'newGame' : null);
   // On small screens, the cards and the log take turns
   const [view, setView] = useState<'cards' | 'log'>('cards');
 
   const toggleDialog = (dialog: OpenDialog) => (open: boolean) => setOpenDialog(open ? dialog : null);
   const isPlaying = game?.gameStatus === 'playing';
+
+  const updateReady = useUpdateReady() && !analyzingCardId;
+  const [saveFailed, setSaveFailed] = useState(false);
+  const isStarted = isPlaying && game.testHistory.length > 0;
+
+  const update = (draft: NewGameDraft | null = null) => {
+    // Saved again, in case another tab saved its own game since. A game that is not in progress
+    // must not replace that one.
+    if (isStarted && !saveGame(game)) setSaveFailed(true);
+    else void reloadToUpdate(draft);
+  };
+
+  // Nothing to interrupt before the first analysis. The new game dialog does the same by itself.
+  const canUpdateNow = updateReady && openDialog === null && (!game || (isPlaying && !isStarted));
+  useEffect(() => {
+    if (canUpdateNow) void reloadToUpdate();
+  }, [canUpdateNow]);
 
   // The end of a game is announced at the top of the page, often far above the last button used
   useEffect(() => {
@@ -62,6 +82,8 @@ export const TuringMachine: React.FC = () => {
         initialCode={linkCode}
         currentGame={isPlaying ? game : null}
         results={results}
+        updateReady={updateReady}
+        onUpdate={update}
         onStart={handleStart}
       />
       <StatsDialog open={openDialog === 'stats'} onOpenChange={toggleDialog('stats')} results={results} />
@@ -86,6 +108,7 @@ export const TuringMachine: React.FC = () => {
         <main tabIndex={-1} className="focus-visible:outline-none relative z-10 mx-auto max-w-[1600px]">
           <GameHeader onNewGame={() => setOpenDialog('newGame')} onShowStats={() => setOpenDialog('stats')} />
           <p className="sr-only" role="status">{announcement}</p>
+          <UpdateNotice disabled={!updateReady} saveFailed={saveFailed && isStarted} onUpdate={() => update()} />
 
           {!game && (
             <div className="paper-panel max-w-lg mx-auto mt-8 text-center">

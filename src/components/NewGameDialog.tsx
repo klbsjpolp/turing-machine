@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useEffectEvent, useState } from 'react';
 import { useToday } from '@/hooks/useToday';
 import { CalendarDays } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -11,6 +11,7 @@ import { Difficulty, GameState } from '@/lib/gameTypes';
 import { initializeGameFromSerialization } from '@/lib/initializeGameFromSerialization';
 import { extractCode } from '@/lib/share';
 import { GameResult } from '@/lib/stats';
+import { NewGameDraft, startup } from '@/lib/updates';
 
 interface NewGameDialogProps {
   open: boolean;
@@ -20,15 +21,24 @@ interface NewGameDialogProps {
   /** The game that a new one would replace. */
   currentGame: GameState | null;
   results: GameResult[];
+  /** Whether the app can reload on a new version now. */
+  updateReady: boolean;
+  onUpdate: (draft: NewGameDraft) => void;
   onStart: (game: GameState) => void;
 }
 
 const levels = Object.entries(difficultyNames) as [Difficulty, string][];
 
-export function NewGameDialog({ open, onOpenChange, initialCode, currentGame, results, onStart }: NewGameDialogProps) {
-  const [difficulty, setDifficulty] = useState<Difficulty>('expert');
-  const [code, setCode] = useState(initialCode);
+export function NewGameDialog({ open, onOpenChange, initialCode, currentGame, results, updateReady, onUpdate, onStart }: NewGameDialogProps) {
+  const [difficulty, setDifficulty] = useState<Difficulty>(startup.newGameDraft?.difficulty ?? 'expert');
+  const [code, setCode] = useState(startup.newGameDraft?.code ?? initialCode);
   const [error, setError] = useState<string | null>(null);
+
+  // The new version first: another one could generate a different daily challenge
+  const update = useEffectEvent(() => onUpdate({ code, difficulty }));
+  useEffect(() => {
+    if (open && updateReady) update();
+  }, [open, updateReady]);
 
   const today = useToday();
   const dailyResult = results.find(result => result.daily === today);

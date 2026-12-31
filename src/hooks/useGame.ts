@@ -7,7 +7,7 @@ import { Combination, GameState } from '@/lib/gameTypes';
 import { loadGame, saveGame } from '@/lib/savedGame';
 import { playFailure, playPunch, playSuccess, playVictory } from '@/lib/sound';
 import { addResult, loadResults, saveResults } from '@/lib/stats';
-import { reportGame } from '@/lib/telemetry';
+import { prepareTelemetry, reportGame } from '@/lib/telemetry';
 
 const RESULT_DELAY = 1000; // Half of the card animation
 const ANIMATION_DURATION = 2000;
@@ -24,7 +24,14 @@ export function useGame() {
   const analysisTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const flashTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  useEffect(() => saveGame(game), [game]);
+  useEffect(() => {
+    saveGame(game);
+  }, [game]);
+  // Also when a game in progress is restored
+  const isStarted = game?.gameStatus === 'playing' && game.testHistory.length > 0;
+  useEffect(() => {
+    if (isStarted) prepareTelemetry();
+  }, [isStarted]);
   // Another tab may finish a game too. The event only fires in the other tabs.
   useEffect(() => {
     const refresh = () => setResults(loadResults());
