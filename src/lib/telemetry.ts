@@ -25,8 +25,7 @@ export function describeGame(game: GameState, previousGames: number) {
 }
 
 async function loadSentry() {
-  // Naming what is used keeps the rest of the SDK, such as session replay, out of the build
-  const { flush, init, isInitialized, logger } = await import('@sentry/browser');
+  const { flush, init, isInitialized, logger } = await import('./sentry');
   if (!isInitialized()) {
     init({
       dsn,

@@ -77,8 +77,9 @@ jobs:
         run: pnpm build
         env:
           NODE_ENV: production
-          # Optional: without it, the game sends no statistics
-          VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
+          # Not a secret: it is public in the built site, and only allows sending.
+          # Without it, the game sends no statistics.
+          VITE_SENTRY_DSN: https://5b21244efd3d8a85f3f5178912bb9a2d@o4511115972575232.ingest.us.sentry.io/4512697585172480
           VITE_APP_VERSION: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Upload artifact

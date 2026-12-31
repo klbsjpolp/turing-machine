@@ -50,8 +50,8 @@ export function useGame() {
   };
 
   const recordResult = (finished: GameState) => {
-    const stored = loadResults(); // Empty when storage is blocked: then keep those of this session
-    const previous = stored.length > 0 ? stored : results;
+    const stored = loadResults(); // Behind this session when storage is full or blocked
+    const previous = stored.length >= results.length ? stored : results;
     const updated = addResult(previous, finished);
     saveResults(updated);
     setResults(updated);

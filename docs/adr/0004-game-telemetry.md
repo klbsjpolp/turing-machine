@@ -23,19 +23,19 @@ Send one Sentry log, `game.completed`, for each finished or abandoned game. As i
 
 The release is the deployed commit, so that games before and after a change to the levels can be compared.
 
-Sentry's default integrations are off, and it is told not to infer the IP address. It is loaded only at the end of a game. The statistics dialog tells players that a summary is sent.
+Sentry's default integrations are off, and it is told not to infer the IP address. It is downloaded only at the end of a game, and left out of the files kept for offline play. The statistics dialog tells players that a summary is sent.
 
 ## Setup
 
-Add the DSN of a Sentry project as the `VITE_SENTRY_DSN` secret of the repository, then deploy. Without it, nothing is sent and Sentry is not loaded.
+`deploy.yml` sets `VITE_SENTRY_DSN` to the DSN of the `turing-machine` Sentry project. It is not a secret: the built site contains it, and it only allows sending. Without it, as in development and in tests, nothing is sent and Sentry is not loaded.
 
 ## Reading the results
 
 In Sentry, open Explore > Logs, filter on `message:game.completed`, then group by `difficulty`:
 
-- `count()` grouped by `difficulty` and `status` gives the win rate. Leave out abandoned games with `analyses:0`, which were never really played.
-- `avg(analyses)` with `status:won remaining_candidates:1` is comparable with `avg(reference_analyses)`, since neither includes guesses.
-- The share of wins with `remaining_candidates:>1` shows how much guessing pays.
+- `count()` grouped by `difficulty` and `status` gives the win rate. Leave out abandoned games with `analyses:0 wrong_proposals:0`, which were never really played.
+- `avg(analyses)` with `status:won remaining_candidates:1 wrong_proposals:0` is comparable with `avg(reference_analyses)`, since neither includes guesses.
+- The share of wins with `remaining_candidates:>1` or `wrong_proposals:>0` shows how much guessing pays. A wrong proposal rules out a combination, so a guess can end with 1 remaining. It can also be a reasoning error.
 
 ## Consequences
 

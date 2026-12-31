@@ -321,6 +321,18 @@ describe('TuringMachine card analysis', () => {
       expect.objectContaining({ serialization: 'm9W9Ho_n_6TCSg', gameStatus: 'abandoned' }), 0);
   });
 
+  it('reports a puzzle once even when storage is full', () => {
+    vi.mocked(reportGame).mockClear();
+    localStorage.setItem('turing-machine:results', JSON.stringify([{ code: 'other', difficulty: 'easy', won: true, analyses: 2 }]));
+    act(() => { window.dispatchEvent(new Event('storage')); });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
+    startFixture();
+    abandon();
+    startFixture();
+    abandon();
+    expect(reportGame).toHaveBeenCalledOnce();
+  });
+
   it('keeps the results that another tab recorded meanwhile', () => {
     startFixture();
     localStorage.setItem('turing-machine:results', JSON.stringify([{ code: 'other', difficulty: 'easy', won: true, analyses: 2 }]));
