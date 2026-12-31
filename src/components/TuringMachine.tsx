@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useEffectEvent, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useGame } from '@/hooks/useGame';
 import { Colors, GameState } from '@/lib/gameTypes';
+import { saveGame } from '@/lib/savedGame';
 import { readCodeFromUrl, removeCodeFromUrl } from '@/lib/share';
-import { reloadToUpdate, startup, useUpdateReady } from '@/lib/updates';
+import { NewGameDraft, reloadToUpdate, startup, useUpdateReady } from '@/lib/updates';
 import { AbandonDialog } from './AbandonDialog';
 import { ColorPanel } from './ColorPanel';
 import { CriteriaCardComponent } from './CriteriaCard';
@@ -27,29 +28,32 @@ export const TuringMachine: React.FC = () => {
     dispatch, start, analyze, endRound, propose, abandon,
   } = useGame();
   const [linkCode] = useState(readCodeFromUrl);
-  const [openDialog, setOpenDialog] = useState<OpenDialog>(!game || linkCode || startup.reopenNewGame ? 'newGame' : null);
+  const [openDialog, setOpenDialog] = useState<OpenDialog>(!game || linkCode || startup.newGameDraft ? 'newGame' : null);
   // On small screens, the cards and the log take turns
   const [view, setView] = useState<'cards' | 'log'>('cards');
 
   const toggleDialog = (dialog: OpenDialog) => (open: boolean) => setOpenDialog(open ? dialog : null);
   const isPlaying = game?.gameStatus === 'playing';
 
-  const updateReady = useUpdateReady();
-  // Moments when a reload interrupts nothing: before a game starts, or while choosing the next one
-  const isBeforeGame = isPlaying
-    ? openDialog === null && !analyzingCardId && game.testHistory.length === 0
-    : openDialog === 'newGame' || (!game && openDialog === null);
-  const canUpdateNow = updateReady && isBeforeGame;
-  const isChoosingGame = openDialog === 'newGame';
-  useEffect(() => {
-    if (canUpdateNow) reloadToUpdate({ reopenNewGame: isChoosingGame });
-  }, [canUpdateNow, isChoosingGame]);
+  const updateReady = useUpdateReady() && !analyzingCardId;
+  const [saveFailed, setSaveFailed] = useState(false);
+  const isStarted = isPlaying && game.testHistory.length > 0;
 
-  // The new version first: another one could generate a different daily challenge
-  const handleNewGame = () => {
-    if (updateReady && !analyzingCardId) reloadToUpdate({ reopenNewGame: true });
-    else setOpenDialog('newGame');
+  const update = (draft: NewGameDraft | null = null) => {
+    // Again, in case another tab saved its own game since
+    const saved = saveGame(game);
+    if (isStarted && !saved) setSaveFailed(true);
+    else void reloadToUpdate(draft);
   };
+
+  // Nothing to interrupt before the first analysis. The new game dialog does the same by itself.
+  const canUpdateNow = updateReady && openDialog === null && (!game || (isPlaying && !isStarted));
+  const save = useEffectEvent(() => saveGame(game));
+  useEffect(() => {
+    if (!canUpdateNow) return;
+    save();
+    void reloadToUpdate();
+  }, [canUpdateNow]);
 
   // The end of a game is announced at the top of the page, often far above the last button used
   useEffect(() => {
@@ -81,6 +85,8 @@ export const TuringMachine: React.FC = () => {
         initialCode={linkCode}
         currentGame={isPlaying ? game : null}
         results={results}
+        updateReady={updateReady}
+        onUpdate={update}
         onStart={handleStart}
       />
       <StatsDialog open={openDialog === 'stats'} onOpenChange={toggleDialog('stats')} results={results} />
@@ -103,21 +109,21 @@ export const TuringMachine: React.FC = () => {
         <div className="rivet max-lg:hidden bottom-2 right-2"></div>
 
         <main tabIndex={-1} className="focus-visible:outline-none relative z-10 mx-auto max-w-[1600px]">
-          <GameHeader onNewGame={handleNewGame} onShowStats={() => setOpenDialog('stats')} />
+          <GameHeader onNewGame={() => setOpenDialog('newGame')} onShowStats={() => setOpenDialog('stats')} />
           <p className="sr-only" role="status">{announcement}</p>
-          <UpdateNotice disabled={analyzingCardId !== null} />
+          <UpdateNotice disabled={!updateReady} saveFailed={saveFailed && isStarted} onUpdate={() => update()} />
 
           {!game && (
             <div className="paper-panel max-w-lg mx-auto mt-8 text-center">
               <p className="mb-4">La machine attend une combinaison à déchiffrer.</p>
-              <Button variant="ink" size="ink" className="primary" onClick={handleNewGame}>
+              <Button variant="ink" size="ink" className="primary" onClick={() => setOpenDialog('newGame')}>
                 Choisir un casse-tête
               </Button>
             </div>
           )}
 
           {game && <PuzzleInfo game={game} />}
-          {game && !isPlaying && <GameOver game={game} onNewGame={handleNewGame} />}
+          {game && !isPlaying && <GameOver game={game} onNewGame={() => setOpenDialog('newGame')} />}
 
           {game && isPlaying && (
             <>

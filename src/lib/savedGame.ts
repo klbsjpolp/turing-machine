@@ -23,7 +23,8 @@ interface SavedGame {
   eliminated: string[];
 }
 
-export function saveGame(game: GameState | null): void {
+/** Returns whether the game was saved. */
+export function saveGame(game: GameState | null): boolean {
   if (!game) return writeStorage(KEY, null);
   const saved: SavedGame = {
     version: VERSION,
@@ -40,7 +41,7 @@ export function saveGame(game: GameState | null): void {
     },
     eliminated: [...game.eliminatedRules],
   };
-  writeStorage(KEY, saved);
+  return writeStorage(KEY, saved);
 }
 
 const isCombination = (value: Combination) => AllCombinations.some(({ saphir, topaze, amethyst }) =>

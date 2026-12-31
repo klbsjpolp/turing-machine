@@ -24,7 +24,9 @@ export function useGame() {
   const analysisTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const flashTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  useEffect(() => saveGame(game), [game]);
+  useEffect(() => {
+    saveGame(game);
+  }, [game]);
   // Another tab may finish a game too. The event only fires in the other tabs.
   useEffect(() => {
     const refresh = () => setResults(loadResults());

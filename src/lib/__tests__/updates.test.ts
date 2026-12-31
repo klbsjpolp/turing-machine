@@ -9,9 +9,14 @@ const load = (version = '') => {
   return import('../updates');
 };
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+});
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  Reflect.deleteProperty(navigator, 'serviceWorker');
   vi.useRealTimers();
 });
 
@@ -23,9 +28,10 @@ describe('startup', () => {
   });
 
   it('reopens the choice of a new game once', async () => {
-    localStorage.setItem('turing-machine:reopen-new-game', 'true');
-    expect((await load()).startup.reopenNewGame).toBe(true);
-    expect((await load()).startup.reopenNewGame).toBe(false);
+    const draft = { code: 'abc', difficulty: 'easy' };
+    sessionStorage.setItem('turing-machine:new-game-draft', JSON.stringify(draft));
+    expect((await load()).startup.newGameDraft).toEqual(draft);
+    expect((await load()).startup.newGameDraft).toBeNull();
   });
 
   it('shows the short commit', async () => {
@@ -51,5 +57,42 @@ describe('initializeUpdates', () => {
 
     vi.advanceTimersByTime(10 * 60_000);
     expect(update).toHaveBeenCalledTimes(2);
+  });
+
+  it('tries again as soon as the network is back', async () => {
+    vi.useFakeTimers();
+    const update = vi.fn(async () => {}).mockRejectedValueOnce(new Error('offline'));
+    const { initializeUpdates } = await load();
+    initializeUpdates();
+    registerSW.mock.lastCall![0].onRegisteredSW('sw.js', { update });
+
+    await vi.advanceTimersByTimeAsync(60_000);
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(1000);
+    window.dispatchEvent(new Event('online'));
+    expect(update).toHaveBeenCalledTimes(2);
+  });
+
+  describe.each([
+    ['a first visit', null, false],
+    ['an open page', {}, true],
+  ])('when the service worker changes on %s', (_name, controller, expected) => {
+    it(`${expected ? 'announces' : 'does not announce'} an update`, async () => {
+      const serviceWorker = Object.assign(new EventTarget(), { controller });
+      Object.defineProperty(navigator, 'serviceWorker', { value: serviceWorker, configurable: true });
+      vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+      const { initializeUpdates, useUpdateReady } = await load();
+      const { act, createElement } = await import('react');
+      const { createRoot } = await import('react-dom/client');
+      const container = document.createElement('div');
+      const root = createRoot(container);
+      const Probe = () => String(useUpdateReady());
+      act(() => root.render(createElement(Probe)));
+
+      initializeUpdates();
+      act(() => { serviceWorker.dispatchEvent(new Event('controllerchange')); });
+      expect(container.textContent).toBe(String(expected));
+      act(() => root.unmount());
+    });
   });
 });

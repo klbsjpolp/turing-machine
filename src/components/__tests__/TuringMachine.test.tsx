@@ -13,7 +13,7 @@ vi.mock('@/lib/updates', async () => {
     return () => updates.listeners.delete(listener);
   };
   return {
-    startup: { updated: false, reopenNewGame: false },
+    startup: { updated: false, newGameDraft: null },
     versionLabel: 'Version de test',
     reloadToUpdate: updates.reloadToUpdate,
     useUpdateReady: () => useSyncExternalStore(subscribe, () => updates.ready),
@@ -100,7 +100,7 @@ describe('TuringMachine card analysis', () => {
 
     it('reloads at once when the game has not started', () => {
       updateArrives();
-      expect(updates.reloadToUpdate).toHaveBeenCalledExactlyOnceWith({ reopenNewGame: false });
+      expect(updates.reloadToUpdate).toHaveBeenCalledExactlyOnceWith();
     });
 
     it('waits during a game, and offers a button once the analysis is done', () => {
@@ -120,7 +120,25 @@ describe('TuringMachine card analysis', () => {
       abandon();
       expect(updates.reloadToUpdate).not.toHaveBeenCalled();
       click(button('Nouveau casse-tête'));
-      expect(updates.reloadToUpdate).toHaveBeenCalledExactlyOnceWith({ reopenNewGame: true });
+      expect(updates.reloadToUpdate).toHaveBeenCalledExactlyOnceWith({ code: '', difficulty: 'expert' });
+    });
+
+    it('updates while the next game is chosen, even during a game', () => {
+      click(cards()[0]);
+      advance(2000);
+      newGameDialog();
+      updateArrives();
+      expect(updates.reloadToUpdate).toHaveBeenCalledExactlyOnceWith({ code: '', difficulty: 'expert' });
+    });
+
+    it('does not reload a game that cannot be saved', () => {
+      click(cards()[0]);
+      advance(2000);
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
+      updateArrives();
+      click(button('Mettre à jour'));
+      expect(updates.reloadToUpdate).not.toHaveBeenCalled();
+      expect(container.textContent).toContain('ne peut pas être sauvegardée');
     });
   });
 

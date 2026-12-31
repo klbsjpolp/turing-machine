@@ -1,25 +1,35 @@
 import { useSyncExternalStore } from 'react';
 import { registerSW } from 'virtual:pwa-register';
+import { Difficulty } from './gameTypes';
 import { readStorage, writeStorage } from './storage';
+import { reportSent } from './telemetry';
 
 const VERSION_KEY = 'turing-machine:version';
-const REOPEN_KEY = 'turing-machine:reopen-new-game';
+const DRAFT_KEY = 'turing-machine:new-game-draft';
 const CHECK_INTERVAL = 10 * 60 * 1000;
 /** Coming back to the app fires several events at once. */
 const MIN_CHECK_GAP = 30 * 1000;
+const MAX_REPORT_WAIT = 2000;
+
+/** What the player had entered in the new game dialog. */
+export interface NewGameDraft {
+  code: string;
+  difficulty: Difficulty;
+}
 
 const version = import.meta.env.VITE_APP_VERSION;
 
 function readStartup() {
   const previousVersion = readStorage(VERSION_KEY);
-  const reopenNewGame = readStorage(REOPEN_KEY) === true;
+  // Session storage survives a reload, and other tabs do not see it
+  const newGameDraft = readStorage(DRAFT_KEY, 'sessionStorage') as NewGameDraft | null;
   if (version) writeStorage(VERSION_KEY, version);
-  writeStorage(REOPEN_KEY, null);
+  writeStorage(DRAFT_KEY, null, 'sessionStorage');
   return {
     /** Whether this is the first page loaded with this version, on a device that had another one. */
     updated: Boolean(version && previousVersion && previousVersion !== version),
-    /** Whether an update interrupted the choice of a new game. */
-    reopenNewGame,
+    /** Set when an update interrupted the choice of a new game. */
+    newGameDraft,
   };
 }
 
@@ -43,9 +53,19 @@ const subscribe = (listener: () => void) => {
 /** Whether a new version is installed and only waits for a reload. */
 export const useUpdateReady = () => useSyncExternalStore(subscribe, () => updateReady);
 
-/** The game in progress is saved, so it continues after the reload. */
-export function reloadToUpdate({ reopenNewGame = false } = {}): void {
-  if (reopenNewGame) writeStorage(REOPEN_KEY, true);
+function markUpdateReady() {
+  updateReady = true;
+  listeners.forEach(listener => listener());
+}
+
+let reloading = false;
+
+/** Reloads on the new version, once the last finished game is sent. A draft reopens the new game dialog. */
+export async function reloadToUpdate(draft: NewGameDraft | null = null): Promise<void> {
+  if (reloading) return;
+  reloading = true;
+  await Promise.race([reportSent(), new Promise(resolve => setTimeout(resolve, MAX_REPORT_WAIT))]);
+  writeStorage(DRAFT_KEY, draft, 'sessionStorage');
   window.location.reload();
 }
 
@@ -54,20 +74,28 @@ export function reloadToUpdate({ reopenNewGame = false } = {}): void {
  * a page loads, and an installed app can stay open for days.
  */
 export function initializeUpdates(): void {
+  // workbox-window stops listening after the first update it did not start, even a failed one,
+  // and misses one that another tab is installing. A change of controller is always reported.
+  const serviceWorker = navigator.serviceWorker as ServiceWorkerContainer | undefined;
+  let hadController = Boolean(serviceWorker?.controller);
+  serviceWorker?.addEventListener('controllerchange', () => {
+    if (hadController) markUpdateReady();
+    hadController = true; // The first one, on a first visit, is not an update
+  });
+
   registerSW({
     immediate: true,
     // Replaces the default, which reloads at once. The page chooses the moment instead.
-    onNeedReload() {
-      updateReady = true;
-      listeners.forEach(listener => listener());
-    },
+    onNeedReload: markUpdateReady,
     onRegisteredSW(_url, registration) {
       if (!registration) return;
       let lastCheck = Date.now(); // Registering just did one
       const check = () => {
         if (document.visibilityState === 'hidden' || Date.now() - lastCheck < MIN_CHECK_GAP) return;
         lastCheck = Date.now();
-        registration.update().catch(() => {}); // Offline: the next check will do
+        registration.update().catch(() => {
+          lastCheck = 0; // Offline: try again as soon as the network is back
+        });
       };
       setInterval(check, CHECK_INTERVAL);
       document.addEventListener('visibilitychange', check);
