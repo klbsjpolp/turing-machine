@@ -10,6 +10,8 @@ export default defineConfig(() => ({
   // Replace 'turing-machine' with your actual repository name
   base: process.env.NODE_ENV === 'production' ? '/turing-machine/' : '/',
 
+  define: { __BUILD_DATE__: JSON.stringify(new Date().toISOString()) },
+
   server: {
     host: "::",
     port: 8080,
@@ -19,11 +21,12 @@ export default defineConfig(() => ({
     react(),
     tailwindcss(),
     VitePWA({
+      // The new version is installed at once, but src/lib/updates.ts chooses when to reload
       registerType: "autoUpdate",
       workbox: {
         // woff2 for the fonts, so that the installed game looks the same offline
         globPatterns: ["**/*.{js,css,html,woff2}"],
-        // Only useful online, at the end of a game
+        // Only useful online
         globIgnores: ["**/node_modules/**/*", "**/sentry-*.js"],
       },
       includeAssets: [

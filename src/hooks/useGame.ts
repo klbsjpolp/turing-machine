@@ -7,7 +7,7 @@ import { Combination, GameState } from '@/lib/gameTypes';
 import { loadGame, saveGame } from '@/lib/savedGame';
 import { playFailure, playPunch, playSuccess, playVictory } from '@/lib/sound';
 import { addResult, loadResults, saveResults } from '@/lib/stats';
-import { reportGame } from '@/lib/telemetry';
+import { prepareTelemetry, reportGame } from '@/lib/telemetry';
 
 const RESULT_DELAY = 1000; // Half of the card animation
 const ANIMATION_DURATION = 2000;
@@ -81,6 +81,7 @@ export function useGame() {
     setAnalyzingCardId(cardId);
     setResultPending(true);
     playPunch();
+    prepareTelemetry();
 
     const resultTimer = setTimeout(() => {
       dispatch({ type: 'recordTest', test: { combination, cardId } });

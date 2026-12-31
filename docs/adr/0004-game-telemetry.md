@@ -23,7 +23,7 @@ Send one Sentry log, `game.completed`, for each finished or abandoned game. As i
 
 The release is the deployed commit, so that games before and after a change to the levels can be compared.
 
-Sentry's default integrations are off, and it is told not to infer the IP address. It is downloaded only at the end of a game, and left out of the files kept for offline play. The statistics dialog tells players that a summary is sent.
+Sentry's default integrations are off, and it is told not to infer the IP address. It is downloaded at the first analysis, so that a deployment during the game does not prevent sending, and left out of the files kept for offline play. The statistics dialog tells players that a summary is sent.
 
 ## Setup
 

@@ -4,7 +4,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reportGame } from '@/lib/telemetry';
 import { TuringMachine } from '../TuringMachine';
 
-vi.mock('@/lib/telemetry', () => ({ isTelemetryEnabled: false, reportGame: vi.fn() }));
+vi.mock('@/lib/telemetry', () => ({ isTelemetryEnabled: false, reportGame: vi.fn(), prepareTelemetry: vi.fn() }));
+const updates = vi.hoisted(() => ({ ready: false, listeners: new Set<() => void>(), reloadToUpdate: vi.fn() }));
+vi.mock('@/lib/updates', async () => {
+  const { useSyncExternalStore } = await import('react');
+  const subscribe = (listener: () => void) => {
+    updates.listeners.add(listener);
+    return () => updates.listeners.delete(listener);
+  };
+  return {
+    startup: { updated: false, reopenNewGame: false },
+    versionLabel: 'Version de test',
+    reloadToUpdate: updates.reloadToUpdate,
+    useUpdateReady: () => useSyncExternalStore(subscribe, () => updates.ready),
+  };
+});
 
 let root: Root;
 let container: HTMLDivElement;
@@ -74,6 +88,40 @@ describe('TuringMachine card analysis', () => {
     advance(1000);
     expect(usedCards()).toHaveLength(1);
     expect(button('Terminer la manche').disabled).toBe(false);
+  });
+
+  describe('when a new version is ready', () => {
+    const updateArrives = () => act(() => {
+      updates.ready = true;
+      updates.listeners.forEach(listener => listener());
+    });
+    beforeEach(() => updates.reloadToUpdate.mockClear());
+    afterEach(() => { updates.ready = false; });
+
+    it('reloads at once when the game has not started', () => {
+      updateArrives();
+      expect(updates.reloadToUpdate).toHaveBeenCalledExactlyOnceWith({ reopenNewGame: false });
+    });
+
+    it('waits during a game, and offers a button once the analysis is done', () => {
+      click(cards()[0]);
+      updateArrives();
+      expect(button('Mettre à jour').disabled).toBe(true);
+      advance(2000);
+      expect(updates.reloadToUpdate).not.toHaveBeenCalled();
+      click(button('Mettre à jour'));
+      expect(updates.reloadToUpdate).toHaveBeenCalledOnce();
+    });
+
+    it('leaves the result on screen, then updates before the next game', () => {
+      click(cards()[0]);
+      advance(2000);
+      updateArrives();
+      abandon();
+      expect(updates.reloadToUpdate).not.toHaveBeenCalled();
+      click(button('Nouveau casse-tête'));
+      expect(updates.reloadToUpdate).toHaveBeenCalledExactlyOnceWith({ reopenNewGame: true });
+    });
   });
 
   it('keeps the game abandoned when an analysis was in progress', () => {

@@ -39,6 +39,14 @@ async function loadSentry() {
   return { flush, logger };
 }
 
+/**
+ * Downloads Sentry while a game is played: once a new version is deployed, a page that
+ * still runs the old one can no longer download its files.
+ */
+export function prepareTelemetry(): void {
+  if (isTelemetryEnabled) import('./sentry').catch(() => {}); // Tried again at the end
+}
+
 /** Sends a finished game, to compare the levels with what players really achieve. Never fails. */
 export async function reportGame(game: GameState, previousGames: number): Promise<void> {
   if (!isTelemetryEnabled) return;
