@@ -11,7 +11,7 @@ A daily challenge needs the same puzzle for every player, and statistics and sav
 
 - **Daily puzzle:** each browser generates it from the local date, with a seeded random generator. The level depends on the weekday.
 - **Saved game:** only the share code and what the player did are saved. The code recreates the rest.
-- **Results:** finished games are kept in `localStorage`, one per share code, up to 1000. Statistics are computed from them.
+- **Results:** finished games are kept in `localStorage`, one per share code, up to 1000. Statistics are computed from them. [ADR-004](0004-game-telemetry.md) also sends a summary of each game.
 
 ## Consequences
 

@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { difficultyNames } from '@/lib/gameLogic';
 import { Difficulty } from '@/lib/gameTypes';
 import { GameResult, getLevelStats, getStreaks } from '@/lib/stats';
+import { isTelemetryEnabled } from '@/lib/telemetry';
 
 interface StatsDialogProps {
   results: GameResult[];
@@ -31,7 +32,11 @@ export const StatsDialog: React.FC<StatsDialogProps> = ({ results, open, onOpenC
         <DialogDescription>
           {results.length === 0
             ? 'Terminez une partie pour voir vos résultats ici.'
-            : "Moyenne et meilleur nombre d'analyses par victoire. Un casse-tête compte une seule fois. Les résultats restent sur cet appareil."}
+            : "Moyenne et meilleur nombre d'analyses par victoire. Un casse-tête compte une seule fois."}
+          {' '}
+          {isTelemetryEnabled
+            ? "Un résumé de chaque partie, sans donnée qui vous identifie, est envoyé pour ajuster les niveaux."
+            : 'Les résultats restent sur cet appareil.'}
         </DialogDescription>
         <dl className="grid grid-cols-4 gap-2 text-center">
           {summary.map(([label, value]) => (

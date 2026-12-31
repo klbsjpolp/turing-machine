@@ -1,7 +1,10 @@
 import { act } from 'react';
 import { createRoot, Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { reportGame } from '@/lib/telemetry';
 import { TuringMachine } from '../TuringMachine';
+
+vi.mock('@/lib/telemetry', () => ({ isTelemetryEnabled: false, reportGame: vi.fn() }));
 
 let root: Root;
 let container: HTMLDivElement;
@@ -306,6 +309,16 @@ describe('TuringMachine card analysis', () => {
     startFixture();
     proposeAs(); proposeAs(); proposeAs();
     expect(storedResults()).toMatchObject([{ won: false, analyses: 0 }]);
+  });
+
+  it('reports a finished game once, and not when the puzzle is played again', () => {
+    vi.mocked(reportGame).mockClear();
+    startFixture();
+    abandon();
+    startFixture();
+    abandon();
+    expect(reportGame).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ serialization: 'm9W9Ho_n_6TCSg', gameStatus: 'abandoned' }), 0);
   });
 
   it('keeps the results that another tab recorded meanwhile', () => {

@@ -44,6 +44,7 @@ Ce projet implémente une version solo numérique du jeu de déduction « Turing
 - **Notes** : Un clic sur une règle l'écarte (ou la rétablit). L'analyse se lance depuis le titre ou le bas de la carte.
 - **Proposition** : Le joueur peut proposer n'importe quelle combinaison à tout moment, même après une analyse. Une erreur coûte la manche en cours et la suivante.
 - **Objectif** : Déduire la combinaison avant la fin de la dernière manche.
+- **Télémétrie** : Si `VITE_SENTRY_DSN` est défini à la construction, un résumé de chaque partie terminée est envoyé à Sentry, sans donnée qui identifie le joueur, pour valider les niveaux (voir [l'ADR-004](docs/adr/0004-game-telemetry.md)).
 - **Partage** : Chaque partie affiche un code qui recrée le même casse-tête (voir [SERIALIZATION.md](SERIALIZATION.md)).
 
 | Difficulté | Cartes à 2 règles | Cartes à 3 règles ou plus | Analyses par manche | Manches | Analyses nécessaires* |
