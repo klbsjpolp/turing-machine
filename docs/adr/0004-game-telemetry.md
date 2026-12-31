@@ -31,11 +31,11 @@ Sentry's default integrations are off, and it is told not to infer the IP addres
 
 ## Reading the results
 
-In Sentry, open Explore > Logs, filter on `message:game.completed`, then group by `difficulty`:
+In Sentry, open Explore > Logs and filter on `message:game.completed environment:production`. Numbers must be written as `tags[name,number]`:
 
-- `count()` grouped by `difficulty` and `status` gives the win rate. Leave out abandoned games with `analyses:0 wrong_proposals:0`, which were never really played.
-- `avg(analyses)` with `status:won remaining_candidates:1 wrong_proposals:0` is comparable with `avg(reference_analyses)`, since neither includes guesses.
-- The share of wins with `remaining_candidates:>1` or `wrong_proposals:>0` shows how much guessing pays. A wrong proposal rules out a combination, so a guess can end with 1 remaining. It can also be a reasoning error.
+- `count()` grouped by `difficulty` and `status` gives the win rate. Leave out abandoned games with 0 `analyses` and 0 `wrong_proposals`, which were never really played.
+- `avg(tags[analyses,number])` with `status:won tags[remaining_candidates,number]:1 tags[wrong_proposals,number]:0` is comparable with `avg(tags[reference_analyses,number])`, since neither includes guesses.
+- The share of wins with `tags[remaining_candidates,number]:>1` or `tags[wrong_proposals,number]:>0` shows how much guessing pays. A wrong proposal rules out a combination, so a guess can end with 1 remaining. It can also be a reasoning error.
 
 ## Consequences
 
