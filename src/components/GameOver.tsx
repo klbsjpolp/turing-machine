@@ -23,7 +23,7 @@ const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? '
 
 function describeScore(game: GameState): string {
   const analyses = countAnalyses(game);
-  const machine = `La machine en demande ${game.referenceAnalyses} pour être certaine.`;
+  const machine = `Sans deviner, l'ordinateur y arrive en ${plural(game.referenceAnalyses, 'analyse')}.`;
   if (game.gameStatus !== 'won') return `${plural(analyses, 'analyse')} faite${analyses > 1 ? 's' : ''}. ${machine}`;
 
   const comparison = analyses < game.referenceAnalyses ? 'Vous faites mieux!'
