@@ -120,9 +120,9 @@ const TwoRuleDefinitions: readonly TwoRuleDefinition[] = Object.freeze((() => {
   });
 
   // Category C: Global Conditions (19 cards - adjusted from README for clarity)
-  allCards.push({ id: 'C_sum_gt8', name: 'Somme comparée à 8', ruleA: 'Somme > 8', ruleB: 'Somme ≤ 8', category: 'global', family: 'C_sum_gt', matchesRuleA: ({ sum }) => sum > 8 });
-  allCards.push({ id: 'C_sum_gt6', name: 'Somme comparée à 6', ruleA: 'Somme > 6', ruleB: 'Somme ≤ 6', category: 'global', family: 'C_sum_gt', matchesRuleA: ({ sum }) => sum > 6 });
-  allCards.push({ id: 'C_sum_gt12', name: 'Somme comparée à 12', ruleA: 'Somme > 12', ruleB: 'Somme ≤ 12', category: 'global', family: 'C_sum_gt', matchesRuleA: ({ sum }) => sum > 12 });
+  allCards.push({ id: 'C_sum_gt8', name: 'Somme comparée à 8', ruleA: 'Saphir + Topaze + Améthyste > 8', ruleB: 'Saphir + Topaze + Améthyste ≤ 8', category: 'global', family: 'C_sum_gt', matchesRuleA: ({ sum }) => sum > 8 });
+  allCards.push({ id: 'C_sum_gt6', name: 'Somme comparée à 6', ruleA: 'Saphir + Topaze + Améthyste > 6', ruleB: 'Saphir + Topaze + Améthyste ≤ 6', category: 'global', family: 'C_sum_gt', matchesRuleA: ({ sum }) => sum > 6 });
+  allCards.push({ id: 'C_sum_gt12', name: 'Somme comparée à 12', ruleA: 'Saphir + Topaze + Améthyste > 12', ruleB: 'Saphir + Topaze + Améthyste ≤ 12', category: 'global', family: 'C_sum_gt', matchesRuleA: ({ sum }) => sum > 12 });
   allCards.push({ id: 'C_pairs_eq0', name: 'Aucun pair', ruleA: 'Aucun chiffre PAIR', ruleB: 'Au moins un chiffre PAIR', category: 'global', family: 'C_pairs_eq', matchesRuleA: ({ pairCount }) => pairCount === 0 });
   allCards.push({ id: 'C_odds_eq0', name: 'Aucun impair', ruleA: 'Aucun chiffre IMPAIR', ruleB: 'Au moins un chiffre IMPAIR', category: 'global', family: 'C_pairs_eq', matchesRuleA: ({ oddCount }) => oddCount === 0 });
   allCards.push({ id: 'C_pairs_eq1', name: 'Un seul pair', ruleA: 'Un seul chiffre PAIR', ruleB: 'Zéro ou plusieurs chiffres PAIRS', category: 'global', family: 'C_pairs_eq', matchesRuleA: ({ pairCount }) => pairCount === 1 });
@@ -135,10 +135,10 @@ const TwoRuleDefinitions: readonly TwoRuleDefinition[] = Object.freeze((() => {
   allCards.push({ id: 'C_all_gt2', name: 'Tous > 2', ruleA: 'Tous les chiffres > 2', ruleB: 'Au moins un chiffre ≤ 2', category: 'global', family: 'C_all_lt', matchesRuleA: ({ values }) => values.every(v => v > 2) });
   allCards.push({ id: 'C_strictly_increasing', name: 'Ordre croissant', ruleA: 'Saphir < Topaze < Améthyste', ruleB: 'Non croissant', category: 'global', family: 'C_strictly_increasing', matchesRuleA: ({ saphir, topaze, amethyst }) => saphir < topaze && topaze < amethyst });
   allCards.push({ id: 'C_strictly_decreasing', name: 'Ordre décroissant', ruleA: 'Saphir > Topaze > Améthyste', ruleB: 'Non décroissant', category: 'global', family: 'C_strictly_increasing', matchesRuleA: ({ saphir, topaze, amethyst }) => saphir > topaze && topaze > amethyst });
-  allCards.push({ id: 'C_sum_is_even', name: 'Somme paire', ruleA: 'Somme PAIRE', ruleB: 'Somme IMPAIRE', category: 'global', family: 'C_sum_is_even', matchesRuleA: ({ sum }) => sum % 2 === 0 });
-  allCards.push({ id: 'C_product_gt20', name: 'Produit comparé à 20', ruleA: 'Produit > 20', ruleB: 'Produit ≤ 20', category: 'global', family: 'C_product_gt', matchesRuleA: ({ product }) => product > 20 });
-  allCards.push({ id: 'C_product_gt35', name: 'Produit comparé à 35', ruleA: 'Produit > 35', ruleB: 'Produit ≤ 35', category: 'global', family: 'C_product_gt', matchesRuleA: ({ product }) => product > 35 });
-  allCards.push({ id: 'C_product_gt15', name: 'Produit comparé à 15', ruleA: 'Produit > 15', ruleB: 'Produit ≤ 15', category: 'global', family: 'C_product_gt', matchesRuleA: ({ product }) => product > 15 });
+  allCards.push({ id: 'C_sum_is_even', name: 'Somme paire', ruleA: 'Saphir + Topaze + Améthyste est PAIRE', ruleB: 'Saphir + Topaze + Améthyste est IMPAIRE', category: 'global', family: 'C_sum_is_even', matchesRuleA: ({ sum }) => sum % 2 === 0 });
+  allCards.push({ id: 'C_product_gt20', name: 'Produit comparé à 20', ruleA: 'Saphir X Topaze X Améthyste > 20', ruleB: 'Saphir X Topaze X Améthyste ≤ 20', category: 'global', family: 'C_product_gt', matchesRuleA: ({ product }) => product > 20 });
+  allCards.push({ id: 'C_product_gt35', name: 'Produit comparé à 35', ruleA: 'Saphir X Topaze X Améthyste > 35', ruleB: 'Saphir X Topaze X Améthyste ≤ 35', category: 'global', family: 'C_product_gt', matchesRuleA: ({ product }) => product > 35 });
+  allCards.push({ id: 'C_product_gt15', name: 'Produit comparé à 15', ruleA: 'Saphir X Topaze X Améthyste > 15', ruleB: 'Saphir X Topaze X Améthyste ≤ 15', category: 'global', family: 'C_product_gt', matchesRuleA: ({ product }) => product > 15 });
 
   // Category D: Complex Conditions (ajout de family = id)
   allCards.push({ id: 'D_or_pair_ST', name: 'Saphir ou Topaze pair', ruleA: 'Saphir est PAIR ou Topaze est PAIR', ruleB: 'Saphir et Topaze sont IMPAIRS', category: 'composite', family: 'D_or_pair', matchesRuleA: ({ saphir, topaze }) => saphir % 2 === 0 || topaze % 2 === 0 });
@@ -192,7 +192,7 @@ const MultiRuleDefinitions: readonly CardDefinition[] = Object.freeze((() => {
     add(`M_compare_${c1.id}_${c2.id}`, `${c1.name} comparé à ${c2.name}`, 'M_compare', comparisonRules(c1.name, c2.name, v => v[c1.key] - v[c2.key]));
   });
   [8, 10].forEach(n => {
-    add(`M_sum_vs${n}`, `Somme comparée à ${n}`, 'M_sum', comparisonRules('Somme', `${n}`, v => v.sum - n));
+    add(`M_sum_vs${n}`, `Somme comparée à ${n}`, 'M_sum', comparisonRules('Saphir + Topaze + Améthyste', `${n}`, v => v.sum - n));
   });
 
   // Counts
@@ -254,7 +254,7 @@ const MultiRuleDefinitions: readonly CardDefinition[] = Object.freeze((() => {
       colorPairs.map(({ c1, c2 }) => ({ text: `${c1.name} + ${c2.name} = ${n}`, matches: v => v[c1.key] + v[c2.key] === n })));
   });
   add('M_sum_multiple', 'Diviseur de la somme', 'M_sum_multiple',
-    [3, 4, 5].map(n => ({ text: `Somme multiple de ${n}`, matches: v => v.sum % n === 0 })));
+    [3, 4, 5].map(n => ({ text: `Saphir + Topaze + Améthyste est multiple de ${n}`, matches: v => v.sum % n === 0 })));
 
   return cards;
 })());
