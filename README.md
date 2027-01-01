@@ -73,8 +73,8 @@ Pour garantir une grande rejouabilité, la machine sélectionne ses critères pa
 **Catégorie B : Comparaisons entre Couleurs (18 cartes)**
 - `[Couleur1]` > `[Couleur2]` / ≤ (6 cartes, toutes permutations)
 - `[Couleur1]` = `[Couleur2]` / ≠ (6 cartes, toutes permutations)
-- Le plus petit chiffre est `[Couleur]` / n'est pas `[Couleur]` (3 cartes)
-- Le plus grand chiffre est `[Couleur]` / n'est pas `[Couleur]` (3 cartes)
+- `[Couleur]` est le plus petit ou à égalité / n'est pas le plus petit (3 cartes)
+- `[Couleur]` est le plus grand ou à égalité / n'est pas le plus grand (3 cartes)
 
 **Catégorie C : Conditions sur l'Ensemble du Code (19 cartes)**
 - Somme > 8 / ≤ 8
@@ -86,8 +86,8 @@ Pour garantir une grande rejouabilité, la machine sélectionne ses critères pa
 - Nombre de chiffres impairs = 0 / ≠ 0
 - Nombre de chiffres impairs = 1 / ≠ 1
 - Nombre de chiffres impairs > 1 / ≤ 1
-- Tous les chiffres sont uniques / au moins deux identiques
-- Exactement deux chiffres égaux / tous uniques ou tous identiques
+- Aucune répétition / au moins deux chiffres identiques
+- Exactement deux chiffres identiques / aucune répétition ou trois chiffres identiques
 - Tous < 4 / au moins un ≥ 4
 - Tous > 2 / au moins un ≤ 2
 - Ordre strictement croissant (`S`<`T`<`A`) / non croissant
@@ -105,11 +105,11 @@ Pour garantir une grande rejouabilité, la machine sélectionne ses critères pa
 - (`Topaze` > 3) OU (`Améthyste` > 3) / les deux ≤ 3
 - (`Saphir` > 3) OU (`Améthyste` > 3) / les deux ≤ 3
 - Le chiffre du milieu (ni min, ni max) est PAIR / IMPAIR ou pas de milieu
-- Minimum ET maximum sont PAIRS / au moins un ne l'est pas
+- Le plus petit ET le plus grand sont PAIRS / au moins un est IMPAIR
 - Saphir + Topaze > Améthyste / ≤ Améthyste
 - Topaze + Améthyste > Saphir / ≤ Saphir
 - Saphir + Améthyste > Topaze / ≤ Topaze
-- Max - min > 2 / ≤ 2
+- Plus grand - plus petit > 2 / ≤ 2
 - Au moins un chiffre = 1 / aucun 1
 - Au moins un chiffre = 2 / aucun 2
 - Au moins un chiffre = 3 / aucun 3
@@ -132,7 +132,7 @@ Avec ces cartes, une seule analyse suffit rarement à identifier la bonne règle
 - Quelle couleur est PAIRE ou IMPAIRE
 - Quelle couleur est = 1, = 3 ou = 4 (3 cartes)
 - Quelle couleur est < 3, < 4, > 1, > 3, ou < ou > 3 (5 cartes)
-- Saphir ou Topaze par rapport à l'une des deux autres couleurs (2 cartes)
+- Saphir ou Topaze comparé à l'une des deux autres couleurs (2 cartes)
 - Quelles deux couleurs totalisent 4 ou 6 (2 cartes)
 - Somme multiple de 3, 4 ou 5
 
